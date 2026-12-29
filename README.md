@@ -193,7 +193,7 @@ In dev (`pnpm dev`), `/__trmnl__/hello.png` previews a screen while you write it
 
 ## Build your own app on it
 
-Another Nuxt app can use this one as a [layer](https://nuxt.com/docs/getting-started/layers), and hold only what is yours. Your screens need a version of nuxt-trmnl that reads the `screens/` of layers: 0.1.2 does not.
+Another Nuxt app can use this one as a [layer](https://nuxt.com/docs/getting-started/layers).
 
 Clone this repository next to your app, run `pnpm install` in it, and extend it. Your app needs the same `nuxt`, `nitro`, `vue` and `vue-router`: for `nuxt`, which is a nightly, the exact version in the `pnpm-lock.yaml` of this repository. On Windows, keep both on the same drive.
 
