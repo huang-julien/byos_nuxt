@@ -6,6 +6,8 @@ Start it, point your TRMNL at it, and choose what it shows from a web dashboard.
 
 It is built with [Nuxt](https://nuxt.com) 5 and [nuxt-trmnl](https://github.com/huang-julien/nuxt-trmnl), which renders screens written as Vue components.
 
+Use this repo either as a template for your project or you can also use it as a Nuxt layer.
+
 ## Features
 
 - **Devices**: pair several TRMNL, name them, see their battery, signal, firmware, last call and logs
