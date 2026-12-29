@@ -395,38 +395,6 @@ To update, pull this repository, run `pnpm install` in it, and build your app ag
 - `NUXT_APP_SECRET` signs image URLs, which work for 5 minutes, and logins. The short id of a device comes from it too. Device keys do not: changing it logs everyone out, and keeps the devices paired.
 - <a id="security"></a>The storage holds the keys of the devices, their API keys of trmnl.com, the passwords of your screens and connections and the addresses of your feeds, in plain text. On Linux and macOS, `pnpm start` and the Docker image keep the files they create readable by the server's user only. Starting `.output/server/index.mjs` yourself does not, and neither does `pnpm dev`. Back them up accordingly.
 
-## Where things are
-
-- `screens/*.vue`: one file per screen. `byos.vue` draws what the dashboard saved (a configured screen or a mashup), `welcome.vue` is shown while a playlist is empty, or a device waits to be accepted.
-- `shared/screens.ts`: the form of each built-in screen. `app/app.config.ts` adds to them.
-- `modules/byos.ts`: lists the screens of the build, and loads the tools of `pnpm dev`.
-- `server/api/setup.get.ts`, `display.get.ts`, `log.post.ts`: what the TRMNL firmware calls.
-- `server/api/admin/`: what the dashboard calls, behind the login.
-- `server/utils/index.ts`: the server utils that are auto-imported.
-- `server/utils/storage.ts`, `import.ts`: the two files an app that extends this one can replace, see [Storage](#storage) and [Bring the data you had](#bring-the-data-you-had).
-- `server/utils/byos/`: the saved files, the config, devices, passwords and previews.
-- `server/utils/importing/`: runs and checks the import of existing data.
-- `server/utils/auth/`: the login, and its limit on wrong passwords.
-- `server/utils/sources/`: what the screens read (weather, feeds), its cache, and the logins to connections.
-- `app/`: the dashboard, made with [Nuxt UI](https://ui.nuxt.com). Pages hold the data and the calls, `app/components/` the markup.
-- `stories/`, `.storybook/`: the design system.
-
-## Design system
-
-The components of the dashboard, and the frame the built-in screens share, are documented in [Storybook](https://storybook.js.org) with [`@nuxtjs/storybook`](https://storybook.nuxtjs.org). A component gets its stories in `stories/` before a page uses it.
-
-```bash
-pnpm storybook         # http://localhost:6006
-pnpm build-storybook   # static build in storybook-static/
-```
-
-`pnpm dev` also serves it at `/_storybook`.
-
-- `stories/Introduction.mdx`: what the design system holds, and its rules.
-- `stories/dashboard/`: the components of `app/components/` pages are composed of.
-- `stories/screens/`: the frame and error state of the e-ink screens, in each area a mashup gives them. A story shows the browser's layout, not the e-ink image.
-- `stories/pages/`: the login page, with the answers it can get from the server.
-
 ## Development
 
 ```bash
