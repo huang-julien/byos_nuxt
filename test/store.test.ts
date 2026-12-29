@@ -231,6 +231,7 @@ describe('the default driver, in a data directory', () => {
     const write = (name: string, value: object) => writeFileSync(join(dataDir, name), JSON.stringify(value, null, 2))
     const at = '2026-01-01T00:00:00.000Z'
     writeFileSync(join(dataDir, 'app-secret'), 'x'.repeat(43))
+    writeFileSync(join(dataDir, '.env'), 'NUXT_APP_SECRET=x')
     write('config.json', {
       version: 1,
       revision: 7,

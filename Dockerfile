@@ -12,8 +12,9 @@ WORKDIR /app
 ENV NODE_ENV=production NUXT_DATA_DIR=/data
 RUN mkdir /data && chown node:node /data
 COPY --from=build /app/.output ./.output
-COPY start.mjs ./
 USER node
 VOLUME /data
 EXPOSE 3000
-CMD ["node", "start.mjs"]
+CMD umask 077; \
+  [ -s "$NUXT_DATA_DIR/.env" ] || echo "NUXT_APP_SECRET=$(cat "$NUXT_DATA_DIR/app-secret" 2>/dev/null || head -c 32 /dev/urandom | base64)" > "$NUXT_DATA_DIR/.env"; \
+  exec node --env-file="$NUXT_DATA_DIR/.env" .output/server/index.mjs

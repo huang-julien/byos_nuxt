@@ -1,6 +1,6 @@
 import { assertBodySize } from 'nitro/h3'
 import { defineHandler, getRequestIP, getRequestURL, useRuntimeConfig } from 'nuxt/server'
-import { isLoggedIn, logOut, passwordProblem, refuseWrite } from '../utils/auth/auth'
+import { isLoggedIn, logOut, refuseWrite, setupProblem } from '../utils/auth/auth'
 
 const DEVICE_ROUTES = ['/api/setup', '/api/display', '/api/log']
 const LOGIN_ROUTES = ['/api/login', '/favicon.svg', '/favicon.ico', '/robots.txt']
@@ -23,7 +23,7 @@ export default defineHandler(async (event) => {
   if (isImage || DEVICE_ROUTES.includes(pathname)) return
   if (import.meta.dev && DEV_ROUTES.test(pathname) && LOOPBACK.test(getRequestIP(event) || '')) return
 
-  const problem = passwordProblem()
+  const problem = setupProblem()
   if (problem) {
     if (problem !== warned) console.warn(`[login] ${problem}`)
     warned = problem

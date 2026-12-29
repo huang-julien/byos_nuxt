@@ -38,10 +38,13 @@ Node `^22.22.0 || ^24.15.0 || >=26`, and [pnpm](https://pnpm.io).
 pnpm install
 pnpm build
 echo "NUXT_ADMIN_PASSWORD=choose-a-password" > .env
+node -e "console.log('NUXT_APP_SECRET=' + require('crypto').randomBytes(32).toString('base64url'))" >> .env
 pnpm start
 ```
 
 Build on the machine that runs the server: the renderer ships a binary for the system it is built on.
+
+Make the [data directory](#storage) readable by the user of the server only: it holds keys and passwords in plain text.
 
 ## Pair your TRMNL
 
@@ -73,7 +76,7 @@ A device paired by an older version of this server has no key of its own, and is
 | Variable                  | Default    | Description                                                                             |
 | ------------------------- | ---------- | --------------------------------------------------------------------------------------- |
 | `NUXT_ADMIN_PASSWORD`     |            | Password of the dashboard. Required, 12 characters or more.                             |
-| `NUXT_APP_SECRET`         | created    | Signs image URLs and logins. Created in the data directory on first start.              |
+| `NUXT_APP_SECRET`         |            | Signs image URLs and logins. Required, 32 characters or more. With Docker, created in `.env` in the volume when not set. |
 | `NUXT_DATA_DIR`           | `.data`    | Directory of what the dashboard saves, see [Storage](#storage). Always `/data` with Docker. |
 | `NUXT_TRUSTED_PROXY`      | `false`    | Set to `true` behind a [reverse proxy](#behind-a-reverse-proxy).                        |
 | `NUXT_ALLOW_PRIVATE_URLS` | `false`    | Set to `true` to read feeds from your local network. They are refused otherwise.        |
@@ -94,7 +97,7 @@ The proxy has to:
 
 ### Storage
 
-Everything the dashboard saves goes through [unstorage](https://unstorage.unjs.io). By default it is kept as JSON files in the data directory (`NUXT_DATA_DIR`), next to `app-secret` when you did not set one.
+Everything the dashboard saves goes through [unstorage](https://unstorage.unjs.io). By default it is kept as JSON files in the data directory (`NUXT_DATA_DIR`), next to a `.env` with Docker, which holds the `NUXT_APP_SECRET` created on the first start.
 
 - `<name>.json.bak` is the file as it was before the last save.
 - `<name>.json.corrupt-<time>` is a file that was damaged, and set aside.
@@ -122,7 +125,7 @@ let storage: Storage | undefined
 
 `REDIS_URL` is read from the environment when the server starts. The driver itself is part of the build, and `lib` puts its package there too: run `pnpm build` again after you change it. With Docker, also add the variable to `environment` in `compose.yaml`. With another driver:
 
-- **Set `NUXT_APP_SECRET` yourself.** It is needed before the storage can be read, so it is never kept there: `pnpm start` still creates one in a file of the data directory, and losing that file logs everyone out.
+- **Set `NUXT_APP_SECRET` yourself.** It is needed before the storage can be read, so it is never kept there: with Docker, one is still created in `.env` in the volume, and losing that file logs everyone out.
 - The names above are keys of the storage, and a file is one of its values. Damaged ones are restored and set aside in the same way.
 - Who can read the storage, and whether a save is complete when the server stops, are up to the driver. The keys of the devices are in it, [in plain text](#security).
 - What you saved so far is not moved: copy each file to the key of the same name.
@@ -381,7 +384,7 @@ These are meant to stay as they are. Anything else can change with any update.
 
 ### Start and update
 
-Start your build with `node --env-file-if-exists=.env ../byos_nuxt/start.mjs`, from the directory of your app. With Docker, copy `Dockerfile` and `compose.yaml`, and make both directories part of the build.
+Start your build with `node --env-file-if-exists=.env .output/server/index.mjs`, from the directory of your app. With Docker, copy `Dockerfile` and `compose.yaml`, and make both directories part of the build.
 
 To update, pull this repository, run `pnpm install` in it, and build your app again.
 
@@ -393,7 +396,7 @@ To update, pull this repository, run `pnpm install` in it, and build your app ag
 - Wrong passwords lock an address out: 1 minute after 5 failures, then twice as long each time, up to an hour. After 100 failures in an hour from all addresses together, logins are answered one at a time, 5 seconds apart. Up to 6 wait, so 30 seconds at most, and the others are asked to try again. An address you logged in from since the server started does not wait in that line.
 - A login lasts 30 days. Logging out removes it from the browser, but does not revoke a copy of the cookie: that one works until it expires, or until the password or `NUXT_APP_SECRET` changes.
 - `NUXT_APP_SECRET` signs image URLs, which work for 5 minutes, and logins. The short id of a device comes from it too. Device keys do not: changing it logs everyone out, and keeps the devices paired.
-- <a id="security"></a>The storage holds the keys of the devices, their API keys of trmnl.com, the passwords of your screens and connections and the addresses of your feeds, in plain text. On Linux and macOS, `pnpm start` and the Docker image keep the files they create readable by the server's user only. Starting `.output/server/index.mjs` yourself does not, and neither does `pnpm dev`. Back them up accordingly.
+- <a id="security"></a>The storage holds the keys of the devices, their API keys of trmnl.com, the passwords of your screens and connections and the addresses of your feeds, in plain text. The Docker image keeps the files it creates readable by the server's user only. `pnpm start` and `pnpm dev` do not. Back them up accordingly.
 
 ## Development
 

@@ -9,7 +9,7 @@ services:
       # 12 characters or more
       NUXT_ADMIN_PASSWORD: ${NUXT_ADMIN_PASSWORD:?Set NUXT_ADMIN_PASSWORD in .env}
       # created in the volume on the first start when it is not set
-      NUXT_APP_SECRET: ${NUXT_APP_SECRET:-}
+      NUXT_APP_SECRET:
       NUXT_DATA_DIR: /data
       NUXT_TRUSTED_PROXY: ${NUXT_TRUSTED_PROXY:-false}
       NUXT_ALLOW_PRIVATE_URLS: ${NUXT_ALLOW_PRIVATE_URLS:-false}

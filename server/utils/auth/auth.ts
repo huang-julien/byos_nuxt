@@ -13,6 +13,7 @@ declare module '#auth-utils' {
 }
 
 const MIN_PASSWORD_LENGTH = 12
+const MIN_SECRET_LENGTH = 32
 
 /** Whether the request comes from a browser that logged in with the password of today. */
 export async function isLoggedIn(event: RequestEvent) {
@@ -24,11 +25,15 @@ export async function isLoggedIn(event: RequestEvent) {
   return false
 }
 
-/** Why the dashboard stays closed: its password is missing or too short. `undefined` when it can be used. */
-export function passwordProblem() {
+/** Why the dashboard stays closed: its password or secret is missing or too short. `undefined` when it can be used. */
+export function setupProblem() {
   if (!useRuntimeConfig().adminPassword) return 'Set NUXT_ADMIN_PASSWORD (in .env) and restart to open the dashboard.'
-  if (adminPassword().length >= MIN_PASSWORD_LENGTH) return
-  return `NUXT_ADMIN_PASSWORD must be at least ${MIN_PASSWORD_LENGTH} characters. Set a longer one (in .env) and restart to open the dashboard.`
+  if (adminPassword().length < MIN_PASSWORD_LENGTH) {
+    return `NUXT_ADMIN_PASSWORD must be at least ${MIN_PASSWORD_LENGTH} characters. Set a longer one (in .env) and restart to open the dashboard.`
+  }
+  if (String(useRuntimeConfig().appSecret).length < MIN_SECRET_LENGTH) {
+    return `Set NUXT_APP_SECRET to at least ${MIN_SECRET_LENGTH} characters (in .env) and restart to open the dashboard.`
+  }
 }
 
 export async function logIn(event: RequestEvent) {
