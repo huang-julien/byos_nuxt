@@ -1,18 +1,12 @@
 import type { StoreNotice } from '#byos'
 import { importReady } from '../importing/importing'
 
-// Everything is kept as small JSON values in the storage of `byosStorage()`, read on each use. That one is
-// auto-imported: an app that extends this one can have a `server/utils/storage.ts` of its own.
-// Each exported call waits for the import of existing data, which writes to the storage itself.
-// A screen has to reach this module through an auto-import: an explicit import gives it a copy with queues of its own.
+// Screens must reach this module through an auto-import: an explicit import gives it a copy with queues of its own.
 
-/** Saves a value, and keeps the previous one as `<name>.json.bak`. */
 type Save<T> = (value: T) => Promise<void>
 
-/** A damaged file without a usable backup: it is refused until the admin restores it or starts it over. */
 export class BlockedFileError extends Error {}
 
-// the time in ms, as `setAside()` writes it
 const CORRUPT_KEY = /^([^:]+)\.json\.corrupt-(\d{13})$/
 
 /**
@@ -24,7 +18,6 @@ export async function readStore<T extends object>(name: string, fallback: T): Pr
   return inTurn(name, async () => (await load(name, fallback)).value)
 }
 
-/** Replaces a file of the storage, whatever it holds. */
 export async function writeStore(name: string, value: object) {
   await importReady()
   return inTurn(name, async () => save(name, value, await getText(`${name}.json`)))
@@ -79,7 +72,6 @@ export async function startOver(name: string) {
   })
 }
 
-// the last call for each file, which the next one waits for
 const queues = new Map<string, Promise<unknown>>()
 
 function inTurn<T>(name: string, run: () => Promise<T>): Promise<T> {
@@ -108,7 +100,6 @@ async function load<T extends object>(name: string, fallback: T): Promise<{ valu
   const value = parseObject(content)
   if (value) return { value: value as T, content }
 
-  // an error stops here: a backup that cannot be read now is not a missing one
   const backup = await getText(`${key}.bak`)
   const restored = parseObject(backup)
   if (!restored) {
@@ -162,7 +153,6 @@ async function setAside(key: string, content: string, backup: string | null) {
     }
   }
   catch (error) {
-    // the copy is kept: it can be the only one left
     throw new Error(`${key} is damaged, and could not be set aside`, { cause: error })
   }
   if (backup === null) return
@@ -175,12 +165,10 @@ async function setAside(key: string, content: string, backup: string | null) {
   }
 }
 
-// the next call tries again, and would add another copy each time
 async function dropCopy(aside: string) {
   await byosStorage().removeItem(aside).catch(() => {})
 }
 
-// set aside, and not replaced since: with the time of the last one, in ms
 async function blockedFiles() {
   const blocked = new Map<string, number>()
   const keys = await byosStorage().getKeys()
@@ -191,7 +179,7 @@ async function blockedFiles() {
   return blocked
 }
 
-// not with `readStore()`: a damaged list of notices is an empty one, and never stops a call
+// not with `readStore()`: a damaged list of notices must never stop a call
 async function readRestored(): Promise<StoreNotice[]> {
   try {
     const { restored } = JSON.parse(await getText('notices.json') ?? '{"restored":[]}') as { restored: Array<{ file: unknown, at: unknown }> }

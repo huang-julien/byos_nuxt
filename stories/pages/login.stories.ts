@@ -8,7 +8,6 @@ import LoginInApp from './LoginInApp.vue'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
-// what `/api/login` answers in a story
 const answer = (body: unknown, status = 200) => ({
   nuxt: {
     route: '/login',
@@ -25,7 +24,6 @@ const meta = preview.meta({
   render: () => () => h(LoginInApp),
 })
 
-// what a play function gets, as far as these stories use it
 interface Play { canvas: ReturnType<typeof within>, userEvent: Pick<typeof UserEvent, 'type' | 'click'> }
 
 async function submit({ canvas, userEvent }: Play, password: string) {
@@ -39,7 +37,6 @@ export const Empty = meta.story()
 export const RightPassword = meta.story({
   play: async (context) => {
     await submit(context, 'correct horse')
-    // the story stays where it is: the dashboard it would load is reported
     await waitFor(() => expect(navigation).toHaveBeenCalled())
   },
 })

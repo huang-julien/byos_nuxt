@@ -12,13 +12,11 @@ import { BlockedFileError } from '../utils/byos/store'
 
 export default defineHandler(async (event) => {
   try {
-    // read once for the whole call: another storage than files can be far away
     event.context.devices = await readDevices()
   }
   catch (error) {
     if (error instanceof ImportFailedError) throw error
     if (!(error instanceof BlockedFileError)) console.error('[byos] The devices cannot be read:', error)
-    // no key can be checked: the device keeps the image it has, where a refusal would say it is not registered
     return { status: 0, refresh_rate: useRuntimeConfig().trmnl.refreshRate }
   }
   return display(event)
@@ -29,7 +27,6 @@ const display = defineTrmnlDisplayHandler(async (event, device) => {
     return await screenOf(event, device)
   }
   catch (error) {
-    // nothing returned: the device keeps the image it has, and asks again later
     console.error(`[byos] ${device.id} cannot be sent a screen:`, error)
   }
 }, {
@@ -38,7 +35,6 @@ const display = defineTrmnlDisplayHandler(async (event, device) => {
 
 const devicesOf = (event: RequestEvent) => event.context.devices as StoredDevices
 
-// The config is read again on each call, so a change in the dashboard applies on the device's next refresh.
 async function screenOf(event: RequestEvent, device: TrmnlDevice) {
   const known = devicesOf(event)[device.id]!
   if (known.pending) {
@@ -50,16 +46,13 @@ async function screenOf(event: RequestEvent, device: TrmnlDevice) {
   const playlist = playlistOrDefault(config, known.playlist)
   const items = await upcomingItems(device.id, playlist)
   const upcoming = items.flatMap((item): Array<{ id: string, entry: TrmnlPlaylistItem }> => {
-    // the next screen of the playlist this device has on trmnl.com, for as long as trmnl.com says
     if (item.ref === CLOUD_REF) return known.cloudKey ? [{ id: item.id, entry: { cloud: known.cloudKey } }] : []
     if (!resolveItem(config, item.ref)) return []
-    // the `byos` screen reads what to draw from the config: the image URL only carries the ref
     return [{ id: item.id, entry: { screen: 'byos', props: { item: item.ref }, refreshRate: (item.minutes ?? config.minutes) * 60 } }]
   })
 
   const next = await nextTrmnlPlaylistScreen(device, upcoming.map(({ entry }) => entry), {
     storage: {
-      // the entries already start at the next one: this is the index before the first
       getItem: () => -1,
       setItem: (_key, index) => savePosition(device.id, playlist, upcoming[index]!.id),
     },

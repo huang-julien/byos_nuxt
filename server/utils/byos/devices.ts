@@ -7,20 +7,15 @@ import { changeStore, readStore, unlessBlocked, writeStore } from './store'
 
 type Logs = Record<string, DeviceLog[]>
 
-/** The last playlist entry a device was sent. */
 interface Position {
   playlistId: string
   itemId: string
-  /** Where the entry was, to go on from there when it was removed. */
   index: number
 }
-/** A number is what older versions saved: an index. */
 type Positions = Record<string, Position | number>
 
-/** How long "Pair a device" lets new devices in. */
 const PAIRING_MINUTES = 15
 const MAC = /^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$/
-/** Devices that can wait to be accepted at once. */
 const MAX_PENDING = 5
 const KEPT_LOGS = 30
 const LOGS_PER_POST = 20
@@ -40,10 +35,8 @@ export async function pairDevice(device: TrmnlDevice): Promise<TrmnlSetupAnswer 
       if (known?.apiKey) return
       const apiKey = createTrmnlApiKey()
       const paired: StoredDevice = { name: '', playlist: null, added: new Date().toISOString(), ...known, apiKey, pending: true }
-      // what an older version sent it says nothing about now
       delete paired.status
       const { kept, dropped } = makeRoom(without(devices, device.id))
-      // added last, so that the pending ones are in the order they came
       await save({ ...kept, [device.id]: paired })
       return { apiKey, dropped }
     })
@@ -53,7 +46,6 @@ export async function pairDevice(device: TrmnlDevice): Promise<TrmnlSetupAnswer 
     return { apiKey: result.apiKey }
   }
   catch (error) {
-    // the route answers with it: the device is not refused, it can ask again
     if (error instanceof ImportFailedError) throw error
     console.error(`[byos] ${device.id} cannot be paired:`, error)
     return false
@@ -74,10 +66,8 @@ export function acceptDevice(id: string) {
   })
 }
 
-/** The devices as they are saved, with their keys. */
 export const readDevices = () => readStore<StoredDevices>('devices', {})
 
-/** Whether this is the key the device was given. */
 export function isDeviceKey(devices: StoredDevices, id: string, key: string) {
   return isSameTrmnlApiKey(key, own(devices, id)?.apiKey ?? '')
 }
@@ -189,13 +179,11 @@ export async function upcomingItems(id: string, playlist: Playlist): Promise<Pla
   if (typeof last === 'number') next = last + 1
   else if (last?.playlistId === playlist.id) {
     const index = items.findIndex(item => item.id === last.itemId)
-    // the entry after a removed one took its place
     next = index < 0 ? last.index : index + 1
   }
   return [...items.slice(next), ...items.slice(0, next)]
 }
 
-/** Remembers the playlist entry a device was just sent. */
 export async function savePosition(id: string, playlist: Playlist, itemId: string) {
   const position: Position = { playlistId: playlist.id, itemId, index: playlist.items.findIndex(item => item.id === itemId) }
   await withoutThrowing('the position of a device', () =>
@@ -204,7 +192,6 @@ export async function savePosition(id: string, playlist: Playlist, itemId: strin
 
 const positionKey = (id: string) => `playlist:${id.replace(/[^0-9A-Za-z]/g, '')}`
 
-// drops the devices that have waited longest, for one more: those the dashboard had set up only lose their key
 function makeRoom(devices: StoredDevices) {
   const pending = Object.keys(devices).filter(id => devices[id]!.pending)
   const dropped = pending.slice(0, Math.max(0, pending.length - MAX_PENDING + 1))
@@ -216,7 +203,6 @@ function makeRoom(devices: StoredDevices) {
   return { kept: Object.fromEntries(kept), dropped }
 }
 
-// the key is already gone: what cannot be cleaned up does not turn that into an error
 async function forgetActivity(id: string) {
   await withoutThrowing('the logs of a removed device', () =>
     changeStore('logs', {} as Logs, (logs, save) => save(without(logs, id))))
@@ -243,7 +229,6 @@ function shortened(entry: Record<string, unknown>) {
   return { message: `${String(message).slice(0, MAX_LOG_LENGTH)}…` }
 }
 
-/** A device still gets its screen when the storage is full or read-only. */
 async function withoutThrowing<T>(what: string, run: () => Promise<T>): Promise<T | undefined> {
   try {
     return await run()

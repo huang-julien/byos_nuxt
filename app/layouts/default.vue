@@ -2,14 +2,13 @@
 const { state, loadError, saving, refresh, dismissNotices, startOver, retryImport, skipImport, dismissImportWarnings } = useByos()
 const route = useRoute()
 
-// what the server sends in place of a blocked file, or while the import has failed, is empty: no page shows it, or saves over it
+// a blocked file is sent as empty: a page shown meanwhile would save over it
 const blocked = computed(() => state.value?.import.state === 'failed' || state.value?.notices.some(({ file, restored }) =>
   !restored && (file === 'config' || (file === 'devices' && route.path === '/'))))
 
 let poll: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
   refresh()
-  // a file that is restored by hand, or an import that takes long, shows up without a reload
   poll = setInterval(() => {
     if ((!state.value || blocked.value) && document.visibilityState === 'visible') refresh()
   }, 10000)
@@ -21,7 +20,6 @@ const toast = useToast()
 
 const { title, nav = [] } = useAppConfig().byos
 const connectionTypes = useConnectionTypes()
-// those of a type that is gone can still be deleted
 const hasConnections = computed(() => Boolean(Object.keys(connectionTypes).length || state.value?.config.connections?.length))
 const links = computed(() => [
   { label: 'Devices', to: '/', icon: 'i-lucide-monitor-smartphone' },
@@ -85,7 +83,6 @@ async function logout() {
           @dismiss="dismissImportWarnings"
         />
         <DataNotices v-if="state?.notices.length" :notices="state.notices" :loading="saving" @dismiss="dismissNotices" @start-over="startOver" />
-        <!-- the server has no state to render a page with: this also tells Nuxt so -->
         <ClientOnly>
           <slot v-if="state && !blocked" />
         </ClientOnly>

@@ -1,9 +1,6 @@
 import type { ScreenType } from './byos'
 
-/**
- * The form of each built-in screen. `byos.screens` in `app.config.ts` adds others, and replaces or hides these.
- * They are not in `app.config.ts` themselves: Nuxt would merge the fields of a replaced form into the new one.
- */
+// not in `app.config.ts`: Nuxt would merge the fields of a replaced form into the new one
 export const SCREEN_TYPES: Record<string, ScreenType> = {
   clock: {
     label: 'Clock',

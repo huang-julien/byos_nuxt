@@ -11,7 +11,5 @@ const meta = preview.meta({
 })
 
 export const Image = meta.story()
-/** Nothing was sent to the device yet. */
 export const Nothing = meta.story({ args: { src: undefined } })
-/** The server answered an error: the screen threw while it rendered. */
 export const Failed = meta.story({ args: { src: '/this-image-does-not-exist.png' } })

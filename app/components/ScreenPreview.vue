@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// The image a device would get, at the proportions of the display
 const props = defineProps<{
   src?: string
   alt: string
@@ -19,7 +18,6 @@ watch(() => props.src, () => {
 </script>
 
 <template>
-  <!-- e-ink is white in dark mode too -->
   <span class="relative block aspect-[5/3] w-full overflow-hidden rounded-md ring ring-default" :class="shown ? 'bg-white' : 'bg-elevated'">
     <img
       v-if="shown"

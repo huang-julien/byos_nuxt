@@ -13,7 +13,6 @@ let limit: typeof import('../server/utils/auth/login-limit')
 beforeEach(async () => {
   config.trustedProxy = false
   vi.spyOn(console, 'warn').mockClear().mockImplementation(() => {})
-  // the counters are in the module
   vi.resetModules()
   limit = await import('../server/utils/auth/login-limit')
 })
@@ -22,7 +21,6 @@ describe('tryLogin', () => {
   it('makes an address wait after five failures, twice as long each time', () => {
     for (let i = 0; i < 4; i++) expect(limit.tryLogin('10.0.0.1', wrong, 0).wait).toBe(0)
     expect(limit.tryLogin('10.0.0.1', wrong, 0).wait).toBe(MINUTE)
-    // the right password too, and no other address
     expect(limit.tryLogin('10.0.0.1', right, 1000)).toEqual({ ok: false, wait: MINUTE - 1000, delay: 0 })
     expect(limit.tryLogin('10.0.0.2', right, 1000).ok).toBe(true)
     expect(limit.tryLogin('10.0.0.1', wrong, MINUTE).wait).toBe(2 * MINUTE)
@@ -40,7 +38,6 @@ describe('tryLogin', () => {
     failEverywhere()
     expect(limit.tryLogin('10.0.0.1', right, 0)).toEqual({ ok: true, wait: 0, delay: 5000 })
     for (let i = 2; i <= 6; i++) expect(limit.tryLogin(`10.0.0.${i}`, wrong, 0)).toEqual({ ok: false, wait: 0, delay: i * 5000 })
-    // the queue is full: the right password is refused like a wrong one, which is not counted
     for (const password of [right, wrong]) {
       expect(limit.tryLogin('10.0.0.7', password, 0)).toEqual({ ok: false, wait: 5000, delay: 0 })
       expect(limit.tryLogin('10.0.0.7', password, 4000)).toEqual({ ok: false, wait: 1000, delay: 0 })
@@ -67,10 +64,8 @@ describe('tryLogin', () => {
     limit.tryLogin('10.0.0.1', right, 0)
     limit.tryLogin('10.0.0.2', right, 0)
     for (const ip of ['10.0.0.1', '10.0.0.2']) for (let i = 0; i < 4; i++) limit.tryLogin(ip, wrong, 0)
-    // each at a time of its own, so that none waits in the queue
     for (let i = 0; i < 9_998; i++) limit.tryLogin(`10.1.${i >> 8}.${i & 255}`, wrong, i * 5000)
     const now = 9_998 * 5000
-    // the fifth failure of the first one, which makes it the latest: the next address takes the place of the second
     expect(limit.tryLogin('10.0.0.1', wrong, now).wait).toBe(MINUTE)
     limit.tryLogin('10.2.0.1', wrong, now)
     expect(limit.tryLogin('10.0.0.1', wrong, now).wait).toBe(MINUTE)
@@ -90,7 +85,6 @@ describe('loginAddress', () => {
   it('ignores X-Forwarded-For, unless there is a trusted proxy', () => {
     expect(limit.loginAddress(event('1.1.1.1, 192.168.1.5'))).toBe('172.17.0.1')
     config.trustedProxy = true
-    // what the proxy added, not what the client sent
     expect(limit.loginAddress(event('1.1.1.1, 192.168.1.5'))).toBe('192.168.1.5')
     expect(limit.loginAddress(event())).toBe('172.17.0.1')
     expect(limit.loginAddress(event('2001:db8::1'))).toBe('2001:db8::1')

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// The title of a page of the dashboard, with its actions on the right
 defineProps<{ title: string, description?: string }>()
 </script>
 

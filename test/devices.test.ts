@@ -58,7 +58,6 @@ describe('pairing', () => {
   it('drops the device that has waited longest when a sixth one comes', async () => {
     const ids = [1, 2, 3, 4, 5, 6, 7].map(number => `AA:BB:CC:DD:EE:0${number}`)
     const listed = async () => (await listDevices()).map(({ id }) => id)
-    // accepted ones do not count, and one of an older version keeps its settings
     const accepted = { name: '', playlist: null, apiKey: 'key', added: '' }
     const older = { name: 'Hall', playlist: 'p', cloudKey: 'cloud', added: '2026-01-01T00:00:00.000Z' }
     await storage.setItem('devices.json', { [ids[1]!]: older, 'AA:BB:CC:DD:EE:FF': accepted })

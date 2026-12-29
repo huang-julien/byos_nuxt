@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// A device that registered while pairing was open, until it is let in or not
 defineProps<{
   /** MAC address of the device. */
   id: string

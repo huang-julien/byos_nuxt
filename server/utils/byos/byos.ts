@@ -5,7 +5,6 @@ import { readConfig, resolveItem, screenForm } from './config'
 
 interface DeviceScreen { screen: string, props: Record<string, unknown> }
 
-/** What a device gets when its playlist has entries and none of them can be shown. */
 export const UNAVAILABLE_SCREEN: DeviceScreen = {
   screen: 'note',
   props: {
@@ -26,7 +25,6 @@ export function welcomeScreen(event: RequestEvent, name?: string, pending = fals
   return { screen: 'welcome', props: { name, pending, url: getRequestURL(event, { xForwardedHost: true, xForwardedProto: true }).origin } }
 }
 
-/** The image of a screen, for the dashboard. */
 export async function previewResponse(event: RequestEvent, { screen, props }: DeviceScreen) {
   const image = await renderTrmnlScreen(screen, { event, props, depth: 2 }).catch((error: unknown) => {
     throw createError({ status: 500, message: error instanceof Error ? error.message : 'The screen failed to render' })

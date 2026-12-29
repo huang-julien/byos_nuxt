@@ -11,7 +11,6 @@ const ACCENTS: Record<string, string> = { grave: '\u0300', acute: '\u0301', circ
 
 export function parseFeed(xml: string): Feed {
   const root = parser.parse(xml) as Record<string, any>
-  // RSS 2, RSS 1 (RDF) and Atom
   const channel = root.rss?.channel || root['rdf:RDF']?.channel
   const entries = channel ? many(channel.item ?? root['rdf:RDF']?.item) : many(root.feed?.entry)
   if (!channel && !root.feed) throw new Error('Not an RSS or Atom feed')
@@ -37,14 +36,11 @@ export const fetchFeed = (url: string, allowPrivate = false) =>
 const parser = new XMLParser({ ignoreAttributes: name => name !== 'type', processEntities: true, htmlEntities: true, parseTagValue: false })
 
 const many = <T>(value: T | T[] | undefined): T[] => (value === undefined ? [] : Array.isArray(value) ? value : [value])
-// a node is a string, or an object when it has attributes or markup inside
 const text = (node: unknown): string =>
   typeof node === 'object' && node ? String((node as Record<string, unknown>)['#text'] ?? '') : String(node ?? '')
 const line = (value: string) => value.replace(/\s+/g, ' ').trim()
 const isHtml = (node: unknown) => (node as Record<string, unknown> | undefined)?.['@_type'] === 'html'
 
-// Titles are HTML in RSS, and in Atom when they say so: `Two <b>bold</b>` or `Tom &amp; Jerry` once out of the XML.
-// A tag starts with a letter right after `<`, so `a < b and c > d` has none.
 function plain(html: string) {
   const escaped = html
     .replace(/<\/?[a-z][^>]*>/gi, '')

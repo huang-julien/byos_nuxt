@@ -2,7 +2,6 @@
 import { MAX_NAME_LENGTH } from '#byos'
 import type { SavedConnection, ScreenField, ScreenSettings } from '#byos'
 
-// The name of a connection, and the form of its type
 defineProps<{
   fields: ScreenField[]
   /** The settings as they were saved, for a connection that was. */

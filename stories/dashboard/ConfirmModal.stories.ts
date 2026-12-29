@@ -13,7 +13,6 @@ const meta = preview.meta({
     onConfirm: fn(),
     onClose: fn(),
   },
-  // closed until its button is pressed: an open one would cover the docs page
   render: args => ({
     setup() {
       const title = ref<string>()
@@ -46,7 +45,6 @@ export const Confirmed = meta.story({
   },
 })
 
-/** The server has not answered yet: it cannot be asked twice. */
 export const Loading = meta.story({
   args: { loading: true },
   play: async ({ canvas, userEvent }) => {

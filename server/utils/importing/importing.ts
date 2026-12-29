@@ -5,30 +5,24 @@ import { CONFIG_VERSION } from '../byos/config'
 import { isDeviceId } from '../byos/devices'
 import { checkImport } from './import-check'
 
-/** All that is left to write, kept in the storage until it is: a server that stops in the middle goes on from it. */
 interface Plan {
   id: string
   state: 'done' | 'skipped'
-  /** Texts of the earlier app: next to the files that replace them, or back in their place when the import is skipped. */
   copies: Array<[key: string, text: string]>
   removed: string[]
-  /** In the order they are written. */
   files: Array<[name: string, value: object]>
   warnings: string[]
 }
 
 const MARKER = 'import.json'
-// a skip has its own: the plan of the import stays whole until the skip is over
 const STAGED = { done: 'import-staged.json', skipped: 'import-skip.json' }
 const DEVICES = 'devices.json'
-/** After the key of a file that was there before the import. */
 const BEFORE = '.before-import'
 const CONFIG_KEY = /^config\.json(?:$|\.bak$|\.corrupt-)/
 const DEVICES_COPY = /^devices\.json\.(?:bak|corrupt-[^.]+(?:\.bak)?)$/
 const MAX_MESSAGE_LENGTH = 500
 const READ_SECONDS = 60
 
-/** The import did not work, so nothing is read or saved. It says no more: devices get it too. */
 export class ImportFailedError extends NuxtError {
   constructor() {
     super({ status: 503, message: 'The existing data could not be imported. The dashboard says why.' })
@@ -57,12 +51,10 @@ export async function retryImport(): Promise<ImportStatus> {
 /** Gives up an import that failed, and starts empty. Answers `undefined` when there is none. */
 export async function skipImport(): Promise<ImportStatus | undefined> {
   await importStatus()
-  // a retry that is under way can still work
   while (running) await running.catch(() => {})
   return status?.state === 'failed' ? run(skipData) : undefined
 }
 
-/** Forgets what the import warned about. */
 export async function dismissImportWarnings() {
   const { state, warnings } = await importStatus()
   if (state !== 'done' || !warnings.length) return
@@ -74,7 +66,6 @@ export async function dismissImportWarnings() {
 let status: ImportStatus | undefined
 let running: Promise<ImportStatus> | undefined
 
-// one at a time, whoever asks
 function run(task: () => Promise<ImportStatus>): Promise<ImportStatus> {
   running ??= task().then(result => (status = result)).finally(() => (running = undefined))
   return running
@@ -83,7 +74,6 @@ function run(task: () => Promise<ImportStatus>): Promise<ImportStatus> {
 async function importData(): Promise<ImportStatus> {
   const marker = await textOf(MARKER)
   if (marker !== null) {
-    // it was cut off while it was written, which is after all the rest
     const staged = parse(marker) ? undefined : await readStaged('skipped') || await readStaged('done')
     if (staged) return finish({ ...staged, copies: [], removed: [], files: [] })
     await dropStaged()
@@ -120,7 +110,6 @@ async function skipData(): Promise<ImportStatus> {
 
   const staged = await readStaged('done')
   if (staged) {
-    // nothing else was saved since it failed: what was there comes back, and the rest is of the import
     const originals = staged.copies.filter(([key]) => key !== DEVICES + BEFORE)
     const kept = originals.map(([key]) => key.slice(0, -BEFORE.length))
     return finish({
@@ -131,7 +120,6 @@ async function skipData(): Promise<ImportStatus> {
   }
 
   const devices = await textOf(DEVICES)
-  // a damaged one of this server is not of the earlier app: its backup takes its place later
   const isForeign = devices !== null && !isEmpty(devices) && !isOurs(devices) && !(!parse(devices) && isOurs(await textOf(`${DEVICES}.bak`) || ''))
   return finish({ ...skip, copies: isForeign ? [[DEVICES + BEFORE, devices]] : [], removed: isForeign ? [DEVICES] : [] }, true)
 }
@@ -159,7 +147,6 @@ async function planOf(checked: Required<ByosImportResult>, devices: string | nul
   }
 }
 
-// each step can be done again: after a stop or an error, all of them are
 async function finish(plan: Plan, isNew = false): Promise<ImportStatus> {
   try {
     if (isNew) await write(STAGED[plan.state], plan)
@@ -181,7 +168,7 @@ function failed(reason: string): ImportStatus {
   return { state: 'failed', error, warnings: [] }
 }
 
-/** What the app says itself is shown. The message of any other error can repeat the data, as that of `JSON.parse()` does. */
+// the message of any other error can repeat the data, as that of `JSON.parse()` does
 function reasonOf(error: unknown) {
   if (error instanceof SyntaxError) return 'The old data could not be read: it is not valid JSON'
   const name = error instanceof Error ? error.name : typeof error
@@ -189,7 +176,6 @@ function reasonOf(error: unknown) {
   return `The import failed with an internal error (${/^\w{1,40}$/.test(name) ? name : 'Error'})`
 }
 
-// an answer that comes later is ignored
 async function inTime<T>(reading: Promise<T>): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const timeout = new Promise<never>((_, reject) => {
@@ -208,7 +194,6 @@ async function readStaged(state: Plan['state']): Promise<Plan | undefined> {
   if (content === null) return
   const plan = parse(content)
   if (plan && isPlan(plan)) return plan
-  // it is written first: when that was cut off, nothing else was written
   console.error(`[byos] ${STAGED[state]} is damaged, and is not used`)
   await dropStaged(state)
 }
@@ -221,7 +206,6 @@ function isPlan(value: object): value is Plan {
     && Array.isArray(files) && files.every(file => Array.isArray(file) && typeof file[0] === 'string' && isObject(file[1]))
 }
 
-// they hold secrets, and nothing needs them any more. The next start tries again
 async function dropStaged(...states: Array<Plan['state']>) {
   for (const key of (states.length ? states : ['done', 'skipped'] as const).map(state => STAGED[state])) {
     try {
@@ -294,7 +278,6 @@ function isEmpty(devices: string) {
   return Boolean(value) && !Object.keys(value!).length
 }
 
-// one device with a key is enough: this server leaves others without one, until they are paired again
 function isOurs(devices: string) {
   const entries = Object.entries(parse(devices) || {})
   return entries.every(([id]) => isDeviceId(id)) && entries.some(([, device]) => isObject(device) && typeof device.apiKey === 'string')

@@ -42,7 +42,6 @@ async function send(method: string, path: string, body?: object) {
 }
 const current = async () => ((await send('GET', '/state')).json as State).config
 const save = (config: Config) => send('PUT', '/config', config)
-/** Saves the config as the dashboard has it, with other settings for the Pi-hole. */
 async function change(settings: ScreenSettings) {
   const config = await current()
   config.screens[0]!.settings = { ...config.screens[0]!.settings, ...settings }

@@ -4,27 +4,19 @@ import type { RequestEvent } from 'nuxt/server'
 
 interface LoginAttempt {
   ok: boolean
-  /** How long the address has to wait before it can try again, in ms. */
   wait: number
-  /** How long to hold the answer back, in ms. */
   delay: number
 }
 
 const MINUTE = 60 * 1000
 const HOUR = 60 * MINUTE
 
-/** Failures an address can make before it has to wait. */
 const FREE_FAILURES = 5
-/** Wait after the next failure, doubled by each one that follows. */
 const FIRST_WAIT = MINUTE
 const LONGEST_WAIT = HOUR
-/** An address is forgotten after this long without a failure. */
 const MEMORY = 24 * HOUR
-/** Failures of all addresses together in an hour, against guesses spread over many of them. */
 const MAX_FAILURES_PER_HOUR = 100
-/** Time between two answers past that, however many are asked for at once. */
 const SLOW_ANSWER = 5 * 1000
-/** Answers that can wait their turn, so 30 s at most. The next login is refused at once, whatever its password. */
 const MAX_QUEUE = 6
 const MAX_ADDRESSES = 10_000
 
@@ -33,7 +25,6 @@ const MAX_ADDRESSES = 10_000
  * Nothing is awaited in here: requests sent at the same time cannot slip between the limit and the count.
  */
 export function tryLogin(ip: string, isRight: boolean, now = Date.now()): LoginAttempt {
-  // from the oldest to the latest failure
   for (const [key, { last }] of addresses) {
     if (now - last <= MEMORY) break
     addresses.delete(key)
@@ -42,10 +33,10 @@ export function tryLogin(ip: string, isRight: boolean, now = Date.now()): LoginA
 
   const key = network(ip)
   const address = addresses.get(key) || { failures: 0, last: now, lockedUntil: 0 }
-  // a right guess looks the same as a wrong one
+  // checked before the password counts: a right guess looks the same as a wrong one
   if (address.lockedUntil > now) return { ok: false, wait: address.lockedUntil - now, delay: 0 }
 
-  // others cannot slow the admin down where they logged in before: only the limit of the address counts there
+  // `known`: failures from other addresses must not slow the admin down
   const isSlow = everyone.failures >= MAX_FAILURES_PER_HOUR && !known.has(key)
   const delay = isSlow ? Math.max(0, lastAnswerAt - now) + SLOW_ANSWER : 0
   if (delay > MAX_QUEUE * SLOW_ANSWER) return { ok: false, wait: delay - MAX_QUEUE * SLOW_ANSWER, delay: 0 }
@@ -79,13 +70,10 @@ export function loginAddress(event: RequestEvent) {
 }
 
 const addresses = new Map<string, { failures: number, last: number, lockedUntil: number }>()
-/** Where the right password came from since the server started. */
 const known = new Set<string>()
 let everyone = { failures: 0, since: 0 }
-/** When the last answer of the queue is sent, in ms. */
 let lastAnswerAt = 0
 
-/** An IPv6 network hands out as many addresses as one likes: its first half is what counts. */
 function network(ip: string) {
   const mapped = ip.replace(/^::ffff:(?=\d+\.)/i, '')
   if (!isIPv6(mapped)) return mapped

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// Shown while a new device can be let in: how to point a TRMNL at this server
 defineProps<{
   /** Time left, such as `14:32`. */
   left: string

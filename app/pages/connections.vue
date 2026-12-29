@@ -14,7 +14,6 @@ const listed = computed((): ListedConnection[] => [
   ...state.value!.envConnections.flatMap((name) => {
     const form = types[name]
     if (!form) return []
-    // a screen where nothing was chosen gets this one
     return { id: ENV_CONNECTION, name: form.label, type: form.label, icon: form.icon, screens: usedBy(name, '', ENV_CONNECTION), state: 'env' as const }
   }),
   ...saved.value.map(connection => ({
@@ -33,7 +32,6 @@ async function remove() {
   if (id && await saveConfig(config => config.connections = config.connections?.filter(connection => connection.id !== id))) removing.value = undefined
 }
 
-// the server does not send their settings
 const hasMissing = computed(() => state.value!.config.screens.some(screen => screen.unavailable))
 
 const find = (id: string) => saved.value.find(connection => connection.id === id)

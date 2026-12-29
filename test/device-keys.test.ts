@@ -27,7 +27,6 @@ const config = vi.hoisted(() => ({
   trmnl: { imagePath: '/trmnl/image', refreshRate: 300 },
 }))
 vi.mock('nuxt/internal/server-runtime-config', () => ({ useRuntimeConfig: () => config }))
-// the screens a device was sent, and their props: nothing is drawn
 const drawn = vi.hoisted(() => [] as Array<{ name: string, props: Record<string, unknown> }>)
 vi.mock('#trmnl/screens', () => ({
   readTrmnlAsset: async () => undefined,
@@ -178,7 +177,6 @@ describe('a call for the next screen', () => {
     await ask(key)
     calls.length = 0
     expect(await ask(key)).toMatchObject({ status: 0, refresh_rate: 300 })
-    // the `byos` screen, which is not drawn here, reads the config once more
     expect(calls).toEqual([
       'get devices.json',
       'get config.json',
@@ -258,7 +256,6 @@ describe('a damaged file', () => {
   it('starts over when the admin says so', async () => {
     const key = await pair()
     for (const name of ['devices', 'config', 'logs', 'pairing']) await damage(name)
-    // the logs are only read once the devices are
     expect((await readState()).notices.map(({ file }) => file).sort()).toEqual(['config', 'logs', 'pairing'].concat('devices').sort())
     for (const { file } of (await readState()).notices) expect(await (await start(file)).json(), file).toEqual({ ok: true })
     expect(await readState()).toMatchObject({ devices: [], notices: [], pairingUntil: null, config: { revision: 0 } })

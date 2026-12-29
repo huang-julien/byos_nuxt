@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { ImportStatus } from '#byos'
 
-// Says that the data of an earlier app could not be brought over, or what was left out of it, on every page
 const props = defineProps<{
   status: ImportStatus
   /** Something is being saved. */

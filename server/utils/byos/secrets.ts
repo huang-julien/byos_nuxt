@@ -4,13 +4,13 @@ import type { ResolvedScreen, ScreenProps } from './config'
 import { connectionType, screenType } from './config'
 
 /**
- * Takes the passwords of these screens, and of the connections they use, out of a text or an error. A screen that fails can have one in its message,
- * which is logged, and drawn on the device.
+ * Takes the passwords of these screens, and of the connections they use, out of a text or an error,
+ * which is logged and drawn on the device.
  */
 export function byosSecretFilter(screens: ResolvedScreen[]) {
   const secrets = screens.flatMap(({ type, settings }) => passwordsOf(screenType(type)?.fields || [], settings))
     .flatMap(secret => [secret, encodeURIComponent(secret), JSON.stringify(secret).slice(1, -1)])
-    // one can be a part of another
+    // longest first: one can be a part of another
     .sort((a, b) => b.length - a.length)
   const inText = (text: string) => secrets.reduce((result, secret) => result.replaceAll(secret, '•••'), text)
   const cleaned = (error: unknown, seen: unknown[]): unknown => {

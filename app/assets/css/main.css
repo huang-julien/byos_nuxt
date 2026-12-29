@@ -18,7 +18,6 @@
   --color-green-950: #052E16;
 }
 
-/* the shades of Nuxt UI that are too light for text on white are replaced by darker ones */
 :root,
 .light {
   --ui-container: 72rem;
@@ -54,7 +53,6 @@
   }
 }
 
-/* a card that is a button */
 @utility card-button {
   @apply cursor-pointer rounded-lg bg-default text-left ring ring-default transition hover:ring-primary;
 }

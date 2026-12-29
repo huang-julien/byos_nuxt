@@ -10,7 +10,6 @@ const meta = preview.meta({
   title: 'Dashboard/ScreenSettingsForm',
   component: ScreenSettingsForm,
   args: { fields: SCREEN_TYPES.weather!.fields, modelValue: {}, onAddConnection: fn() },
-  // the form changes the settings it is given: the story keeps them, and shows them below
   render: args => ({
     setup() {
       const settings = ref({ ...defaultSettings(args.fields), ...args.saved })
@@ -22,15 +21,10 @@ const meta = preview.meta({
   }),
 })
 
-/** A text and a select. */
 export const Weather = meta.story()
-/** A switch. */
 export const Clock = meta.story({ args: { fields: SCREEN_TYPES.clock!.fields } })
-/** An address with a help text, and a number with bounds. */
 export const NewsFeed = meta.story({ args: { fields: SCREEN_TYPES.rss!.fields } })
-/** A text of several lines. */
 export const Note = meta.story({ args: { fields: SCREEN_TYPES.note!.fields } })
-/** A password that is saved, for an address: a change of server asks for it again. */
 export const SavedPassword = meta.story({
   args: {
     fields: [
@@ -46,7 +40,6 @@ export const SavedPassword = meta.story({
     await expect(canvas.getByLabelText(/^Password/)).toBeRequired()
   },
 })
-/** A connection that other screens can use too. */
 export const Connection = meta.story({
   args: {
     fields: [{ key: 'server', label: 'Umami', type: 'connection', connection: 'umami' }],
@@ -55,7 +48,6 @@ export const Connection = meta.story({
     connectionTypes: ['umami'],
   },
 })
-/** What the browser refuses to send while it is empty. */
 export const Required = meta.story({
   args: {
     fields: [

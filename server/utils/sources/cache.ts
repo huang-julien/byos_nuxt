@@ -1,23 +1,17 @@
 import { lookup } from 'node:dns/promises'
 import { BlockList, isIP } from 'node:net'
 
-/** What a screen shows, or why its data cannot be read. `asOf` is set for old data: when it was loaded, in ms. */
 type Loaded<T> = { ok: true, data: T, asOf?: number } | { ok: false, error: string }
 
 interface Cached<T> {
   value: T
-  /** When it was loaded, in ms. */
   at: number
-  /** Whether it is older than asked for, because its reload failed or takes long. */
   stale: boolean
 }
 
 interface SourceOptions {
-  /** The `Accept` header. */
   accept?: string
-  /** Other headers, such as `Authorization`. */
   headers?: Record<string, string>
-  /** Reads addresses of the local network too. */
   allowPrivate?: boolean
 }
 
@@ -29,7 +23,6 @@ interface Entry {
 
 const MAX_ENTRIES = 200
 const MAX_STALE = 24 * 60 * 60 * 1000
-/** How long an old value is held back for the new one. */
 const RELOAD_WAIT = 1500
 const ERROR_TTL = 60 * 1000
 const FETCH_TIMEOUT = 8000
@@ -51,7 +44,6 @@ const PRIVATE_IPV6: Array<[network: string, prefix: number]> = [
 export async function cachedSource<T>(key: string, seconds: number, load: () => Promise<T>): Promise<Cached<T>> {
   const now = Date.now()
   const entry = entries.get(key) || {}
-  // the entries are kept from the least to the most recently used
   entries.delete(key)
   entries.set(key, entry)
   if (entries.size > MAX_ENTRIES) entries.delete(entries.keys().next().value!)
@@ -112,7 +104,6 @@ const privateAddresses = new BlockList()
 for (const [network, prefix] of PRIVATE_IPV4) privateAddresses.addSubnet(network, prefix, 'ipv4')
 for (const [network, prefix] of PRIVATE_IPV6) privateAddresses.addSubnet(network, prefix, 'ipv6')
 
-// never rejects: a background reload has nobody to catch its error
 async function refresh(entry: Entry, load: () => Promise<unknown>) {
   try {
     // not called at once: it can throw before `pending` is set, which would then never be cleared
@@ -134,7 +125,6 @@ async function assertPublic(url: URL, signal: AbortSignal) {
   }
 }
 
-// a DNS lookup cannot be aborted, only given up on
 async function resolveHost(host: string, signal: AbortSignal) {
   const timeout = new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }))
   const found = await Promise.race([lookup(host, { all: true }), timeout])
@@ -147,7 +137,6 @@ async function readBody(response: Response, url: URL) {
   let body = ''
   for await (const chunk of response.body || []) {
     size += chunk.byteLength
-    // leaving the loop cancels the download
     if (size > MAX_BYTES) throw new Error(`${url.host} sent more than 2 MB`)
     body += decoder.decode(chunk, { stream: true })
   }

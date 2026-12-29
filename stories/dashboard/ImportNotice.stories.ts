@@ -13,7 +13,6 @@ const meta = preview.meta({
   },
 })
 
-/** Nothing can be read or saved until it is run again or skipped: the layout shows no page below. */
 export const Failed = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Try again' }))
@@ -32,7 +31,6 @@ export const Warnings = meta.story({
   },
 })
 export const Skipping = meta.story({
-  // its dialog would cover the docs page
   tags: ['!autodocs'],
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Start without importing' }))

@@ -15,7 +15,6 @@ export default defineHandler(async (event) => {
     throw createError({ status: 400, message: 'The settings have to be a JSON object' })
   }
   const form = screenType(type)
-  // nothing saved is needed otherwise: a blocked config does not stop the preview
   const config = id || form?.fields.some(field => field.type === 'connection') ? await readConfig(files) : sanitizeConfig({}, files)
   const saved = id ? config.screens.find(screen => screen.id === id) : undefined
   const { settings, problem } = fillSecrets(type, body, saved)

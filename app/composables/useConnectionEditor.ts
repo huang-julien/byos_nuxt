@@ -7,11 +7,8 @@ export function useConnectionEditor() {
   const types = useConnectionTypes()
 
   const draft = ref<SavedConnection>()
-  // what the editor started from: `undefined` when it was not saved yet
   const original = ref<SavedConnection>()
-  // set when another tab changed the connection, or deleted it: then it has no `stored`
   const conflict = ref<{ stored?: SavedConnection }>()
-  // the last save the server did not answer: what is stored can be it
   let unanswered: SavedConnection | undefined
   const type = computed(() => (draft.value ? types[draft.value.type] : undefined))
 
@@ -30,7 +27,6 @@ export function useConnectionEditor() {
     unanswered = undefined
   }
 
-  /** Answers the id of the connection once it is saved. */
   async function save() {
     const edited = draft.value
     if (!edited) return
@@ -53,7 +49,6 @@ export function useConnectionEditor() {
     return connection.id
   }
 
-  /** Makes the draft one for the latest version, or a new one after a deletion. The form is submitted again after it. */
   function overwrite() {
     original.value = conflict.value?.stored
     if (draft.value) dropLostSecrets(type.value?.fields || [], draft.value.settings, original.value?.settings)
@@ -65,7 +60,6 @@ export function useConnectionEditor() {
   }
 
   function isSame(a: SavedConnection, b: SavedConnection) {
-    // the server trims the name, and only says whether a password is set
     const text = ({ name, type, settings }: SavedConnection) => JSON.stringify([name.trim(), maskSecrets(types[type]?.fields || [], settings)])
     return text(a) === text(b)
   }

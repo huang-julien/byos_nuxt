@@ -8,7 +8,6 @@ const props = defineProps<{
   asOf?: number
 }>()
 
-// 'full' on its own; a half or a quadrant inside <TrmnlScreen>, where everything gets tighter
 const { view } = useTrmnlView()
 
 const timeZone = props.timeZone || undefined

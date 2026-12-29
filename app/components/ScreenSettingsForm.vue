@@ -2,7 +2,6 @@
 import { maxTextLength, movedAddress } from '#byos'
 import type { SavedConnection, ScreenField, ScreenSettings } from '#byos'
 
-// The form of a screen, built from its fields in `shared/screens.ts` or `app.config.ts`
 const props = defineProps<{
   fields: ScreenField[]
   /** The settings as they were saved, for a screen that was. */

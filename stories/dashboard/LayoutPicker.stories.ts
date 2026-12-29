@@ -20,7 +20,6 @@ const meta = preview.meta({
 export const Default = meta.story()
 export const FourQuadrants = meta.story({ args: { modelValue: '2x2' } })
 
-/** The drawing of each layout on its own, with the name trmnl.com gives it. */
 export const Thumbnails = meta.story({
   render: () => () => h(
     'div',

@@ -8,5 +8,4 @@ const meta = preview.meta({
 })
 
 export const Header = meta.story()
-/** The login page shows it larger. */
 export const Login = meta.story({ render: () => () => h(AppMark, { class: 'size-12 rounded-xl' }) })

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// A kind of screen that can be added: a button that starts setting one up
 defineProps<{ label: string, description: string, icon: string }>()
 </script>
 

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// Asks before something is deleted: it is open while it has a title
 const props = defineProps<{
   /** What is asked, such as `Delete Paris?`. */
   title?: string
@@ -12,7 +11,6 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ confirm: [], close: [] }>()
 
-// the title stays while the modal fades out
 const shown = ref('')
 watch(() => props.title, title => shown.value = title || shown.value, { immediate: true })
 </script>

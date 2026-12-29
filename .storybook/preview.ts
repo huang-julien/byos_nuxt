@@ -25,7 +25,6 @@ export default definePreview({
   ],
   parameters: {
     layout: 'padded',
-    // the docs page stays light: only the stories in it follow the color mode
     docs: { canvas: { className: 'bg-default!' } },
     options: {
       storySort: { order: ['Design system', 'Dashboard', 'Screens', 'Pages'] },

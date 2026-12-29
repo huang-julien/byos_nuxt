@@ -22,14 +22,12 @@ export const Unused = meta.story({
     await expect(args.onRemove).toHaveBeenCalledWith('work')
   },
 })
-/** It cannot be deleted, and says which screens use it. */
 export const InUse = meta.story({
   args: { connections: [used] },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('button', { name: 'Delete Home' })).toBeDisabled()
   },
 })
-/** It cannot be changed here. */
 export const FromTheEnvironment = meta.story({
   args: { connections: [env] },
   play: async ({ canvas }) => {
@@ -37,7 +35,6 @@ export const FromTheEnvironment = meta.story({
     await expect(canvas.queryAllByRole('button')).toHaveLength(0)
   },
 })
-/** Its type is gone from the app: it can only be deleted. */
 export const Unavailable = meta.story({
   args: { connections: [unavailable] },
   play: async ({ args, canvas, userEvent }) => {

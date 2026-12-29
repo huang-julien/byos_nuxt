@@ -2,7 +2,6 @@
 import { ENV_CONNECTION } from '#byos'
 import type { SavedConnection, SettingValue } from '#byos'
 
-// Chooses the connection of a screen. The value is its id, or empty: the one of the environment when there is one
 const props = defineProps<{
   label: string
   help?: string
@@ -25,7 +24,6 @@ const items = computed(() => {
   const saved = props.connections.map(({ id, name, unavailable }) => ({ label: unavailable ? `${name} (unavailable)` : name, value: id, disabled: unavailable }))
   const isGone = chosen.value && !saved.some(item => item.value === chosen.value)
   return [
-    // without one of the environment, a required field has to be chosen
     ...(props.required && !props.hasEnv ? [] : [{ label: props.hasEnv ? 'Set by the environment' : 'None', value: EMPTY }]),
     ...saved,
     ...(isGone ? [{ label: 'Removed connection', value: chosen.value, disabled: true }] : []),

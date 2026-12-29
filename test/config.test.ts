@@ -81,7 +81,6 @@ describe('sanitizeConfig', () => {
     expect(config.playlists[0]!.items).toEqual([{ id: 'one', ref: 'screen:c', minutes: null }])
     expect(resolveItem(config, 'screen:c')).toBeNull()
     expect(resolveItem(config, 'mashup:m')).toMatchObject({ parts: [null, null] })
-    // its file is back
     expect(sanitizeConfig(config, [...files, 'calendar']).screens[0]).not.toHaveProperty('unavailable')
   })
 

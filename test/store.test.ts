@@ -48,14 +48,12 @@ describe('readStore', () => {
     await storage.setItem('config.json', '{"a": 1')
     if (backup !== undefined) await storage.setItem('config.json.bak', backup)
     await expect(read()).rejects.toThrow(BlockedFileError)
-    // the file is gone now, which is not the same as one that never was
     await expect(read()).rejects.toThrow(BlockedFileError)
     const [aside, ...others] = await keys()
     expect(aside).toMatch(/^config\.json\.corrupt-\d+$/)
     expect(others).toEqual(backup === undefined ? [] : [`${aside}.bak`])
     expect(await text(aside!)).toBe('{"a": 1')
     expect(await listNotices()).toEqual([{ file: 'config', restored: false, at: expect.stringMatching(/^\d{4}-.+Z$/) }])
-    // no other file is concerned
     expect(await readStore('logs', {})).toEqual({})
   })
 })

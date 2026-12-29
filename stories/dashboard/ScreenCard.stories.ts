@@ -21,7 +21,6 @@ export const Unused = meta.story({
   args: { name: 'Clock', detail: 'Clock · Not in a playlist', icon: 'i-lucide-clock', preview: clock },
 })
 export const FailedPreview = meta.story({ args: { preview: '/this-image-does-not-exist.png' } })
-/** The file of the screen is gone from `screens/`: it can only be deleted. */
 export const NotInThisBuild = meta.story({
   args: { name: 'Bins', detail: 'garbage: not in this build · In 1 playlist', icon: 'i-lucide-file-code', note: 'garbage: not in this build' },
 })

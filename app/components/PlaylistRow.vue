@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// An entry of a playlist: what it shows, for how long, and the buttons that move or remove it
 defineProps<{
   name: string
   detail: string

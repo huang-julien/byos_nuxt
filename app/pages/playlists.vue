@@ -11,7 +11,6 @@ const isDefault = computed(() => playlist.value.id === config.value.defaultPlayl
 const usedBy = computed(() => state.value!.devices.filter(device =>
   !device.pending && playlistOrDefault(config.value, device.playlist).id === playlist.value.id))
 
-/** Changes the playlist that is open. */
 const change = (edit: (playlist: Playlist) => unknown) => {
   const { id } = playlist.value
   return saveConfig((config) => {
@@ -19,7 +18,6 @@ const change = (edit: (playlist: Playlist) => unknown) => {
     return target ? edit(target) : changedElsewhere()
   })
 }
-/** Changes one of its entries, wherever the saves before this one left it. */
 const changeItem = (id: string, edit: (items: PlaylistItem[], index: number) => unknown) => change(({ items }) => {
   const index = items.findIndex(item => item.id === id)
   return index >= 0 ? edit(items, index) : changedElsewhere()
@@ -45,7 +43,6 @@ async function rename({ id, name: saved }: Playlist) {
   if (names[id] === name) delete names[id]
 }
 
-// everything a playlist can hold, grouped for the "Add" menu
 const available = computed(() => ([
   config.value.screens.filter(screen => !screen.unavailable).map(screen => screenRef(screen.id)),
   config.value.mashups.map(mashup => mashupRef(mashup.id)),
@@ -66,7 +63,6 @@ async function move(id: string, by: number) {
 const setMinutes = (id: string, minutes: number | null) => changeItem(id, (items, index) => items[index]!.minutes = minutes)
 const removeItem = (id: string) => change(playlist => playlist.items = playlist.items.filter(item => item.id !== id))
 
-/** Gives the focus back to the row that moved: it is lost when the row is put elsewhere, or its button disabled. */
 function focusMove(id: string, by: number) {
   const focused = document.activeElement
   if (focused && focused !== document.body && !focused.matches(':disabled')) return

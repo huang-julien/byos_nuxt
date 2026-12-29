@@ -44,7 +44,6 @@ async function send(method: string, path: string, body?: object) {
   return { status: response.status, json: text ? JSON.parse(text) : undefined }
 }
 const state = async () => (await send('GET', '/state')).json as State
-/** Saves the config as the dashboard has it, once `change` was at it. */
 async function change(edit: (config: Config, home: SavedConnection) => unknown) {
   const { config } = await state()
   edit(config, config.connections![0]!)
@@ -137,7 +136,6 @@ describe('a save', () => {
         seen.add(revision)
         vi.advanceTimersByTime(1)
       }
-      // twice in the same millisecond
       const first = await rename('One')
       expect(await rename('Two')).toBe(first + 1)
       await add(first)
@@ -167,7 +165,6 @@ describe('a save', () => {
   })
 
   it('keeps the settings of a type that came back since the dashboard was loaded', async () => {
-    // what a dashboard has that was loaded without the type
     const { status, json } = await change((_config, home) => Object.assign(home, { name: 'House', unavailable: true, settings: {} }))
     expect(status).toBe(200)
     expect(json.connections[0]).toMatchObject({ name: 'House', settings: { url: URL, password: true } })
@@ -196,7 +193,6 @@ describe('a save', () => {
       .toMatchObject({ status: 400, json: { message: '"Home" is still used by the screen "Visits"' } })
     expect(await change(config => config.screens[0]!.settings.server = 'nope'))
       .toMatchObject({ status: 400, json: { message: 'The screen "Visits" uses a connection that does not exist' } })
-    // of another type
     expect((await change((config) => {
       config.connections!.push({ id: 'p', type: 'plain', name: 'Plain', revision: 1, settings: { host: '' } })
       config.screens[0]!.settings.server = 'p'

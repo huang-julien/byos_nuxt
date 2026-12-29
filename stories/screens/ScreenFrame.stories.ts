@@ -14,7 +14,6 @@ const meta = preview.meta({
   component: ScreenFrame,
   args: { title: 'Paris', badge: 'Rain' },
   parameters: { layout: 'centered' },
-  // `parameters.view` is the part of the display the story stands in
   render: (args, { parameters }) => () => h(ScreenArea, { view: parameters.view }, () => h(ScreenFrame, args, content)),
 })
 

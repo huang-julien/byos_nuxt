@@ -6,11 +6,8 @@ const { state, saving, saveConfig } = useByos()
 const config = computed(() => state.value!.config)
 const types = computed(() => state.value!.types)
 
-// the screen in the editor: a copy, saved as a whole
 const draft = ref<ScreenInstance>()
-// what the editor started from: `undefined` when it was not saved yet
 const original = ref<ScreenInstance>()
-// set when another tab changed the screen, or deleted it: then it has no `stored`
 const conflict = ref<{ stored?: ScreenInstance }>()
 const isNew = ref(false)
 const addToPlaylist = ref(true)
@@ -36,7 +33,6 @@ function edit(screen: ScreenInstance) {
   isNew.value = false
 }
 
-// the preview follows the form, a moment after the last key
 const preview = ref<string>()
 const previewFailed = ref(false)
 const needsPassword = computed(() => {
@@ -46,7 +42,6 @@ const needsPassword = computed(() => {
     && fields.some(field => field.type === 'password' && draft.value!.settings[field.key] === true))
 })
 let timer: ReturnType<typeof setTimeout> | undefined
-// only the answer to the last request is shown
 let drawing = 0
 watch(draft, (screen, previous) => {
   clearTimeout(timer)
@@ -76,7 +71,6 @@ async function save() {
   const saved = await saveConfig((config) => {
     const index = config.screens.findIndex(item => item.id === screen.id)
     const stored = config.screens[index]
-    // it can also be this change, from a save the server did not answer
     if (!isSame(stored, original.value) && !isSame(stored, screen)) {
       if (draft.value === edited) conflict.value = { stored }
       return false
@@ -97,7 +91,6 @@ async function overwrite() {
   conflict.value = undefined
   if (!original.value) return
   await nextTick()
-  // checked like any other save: a password can be missing now
   form.value?.requestSubmit()
 }
 function reload() {
@@ -106,13 +99,11 @@ function reload() {
 }
 
 function isSame(a?: ScreenInstance, b?: ScreenInstance) {
-  // the server trims the name, and only says whether a password is set
   const settings = (screen: ScreenInstance) => maskSecrets(types.value[screen.type]?.fields || [], screen.settings)
   const text = (screen?: ScreenInstance) => screen && JSON.stringify({ ...screen, name: screen.name.trim(), settings: settings(screen) })
   return text(a) === text(b)
 }
 
-// a connection added from the form is saved at once, and chosen in the screen it was added from
 const connections = useConnectionEditor()
 const { draft: newConnection, original: savedConnection, conflict: connectionConflict, type: connectionType } = connections
 const connectionTypes = Object.keys(useConnectionTypes())

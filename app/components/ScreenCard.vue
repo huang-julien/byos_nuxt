@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// A screen that was set up, in the grid of the Screens page: a button that opens it
 defineProps<{
   name: string
   /** Its kind, and where it is used. */

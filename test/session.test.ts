@@ -13,7 +13,6 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-/** Logs in with a session that is another number each time, after a moment. */
 function counter(seconds = 60) {
   let count = 0
   return vi.fn(async () => {
@@ -119,7 +118,6 @@ describe('withSession', () => {
     await call('other:a:1', b)
     expect([a, b].map(login => login.mock.calls.length)).toEqual([1, 2])
     await call('umami:a:2', a)
-    // a call that started before the change does not take the place of the new one
     await call('umami:a:1', a)
     expect(a).toHaveBeenCalledTimes(3)
     await call('umami:a:2', a)

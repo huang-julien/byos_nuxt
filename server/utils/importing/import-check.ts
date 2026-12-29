@@ -14,7 +14,6 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
 const SHOWING = /^(?:cloud|welcome|unavailable|(?:screen|mashup):[a-z0-9]{1,16})$/
 const MAX_DAY_MINUTES = 24 * 60
 const MAX_STATUS_LENGTH = 64
-/** Settings kept for a screen that is not in the build. */
 const MAX_UNKNOWN_SETTINGS = 50
 const LABELS: Record<Kind, string> = { connections: 'Connection', screens: 'Screen', mashups: 'Mashup', playlists: 'Playlist' }
 
@@ -48,7 +47,6 @@ function checkConfig(input: unknown, files: string[], warnings: string[]): Confi
   for (const { entry, label } of connections) {
     const form = connectionType(typeOf(entry, label))
     if (!form) fail(`${label}: its type is not in \`app.config\``)
-    // the server counts from 1: an app has nothing to say here
     entry.revision ||= 1
     if (!Number.isSafeInteger(entry.revision) || (entry.revision as number) < 1) fail(`${label}: \`revision\` has to be a whole number, or left out`)
     checkSettings(form.fields, entry.settings, label, connections)
@@ -75,7 +73,6 @@ function checkConfig(input: unknown, files: string[], warnings: string[]): Confi
   for (const { entry, label } of playlists) checkItems(entry.items, label, refs)
   if (!playlists.some(({ entry }) => entry.id === config.defaultPlaylist)) fail('`defaultPlaylist` is not one of the playlists')
 
-  // whatever was not looked at above would be changed on the first read
   const safe = sanitizeConfig(config, files)
   const changed = difference(withoutMarks(config), withoutMarks(safe as unknown as Fields))
   if (changed) fail(`\`config${changed}\` is not something this server keeps`)
@@ -180,7 +177,6 @@ function checkDevices(input: unknown, { playlists }: Config, warnings: string[])
   return Object.fromEntries(devices)
 }
 
-// only what the device said last: it is replaced on its next call, so it never stops an import
 function deviceStatus(input: unknown): DeviceStatus | undefined {
   if (!isRecord(input)) return
   const { friendlyId, width, height, seen, showing } = input
@@ -207,7 +203,6 @@ function fail(message: string): never {
   throw new Error(message)
 }
 
-// what the storage would give back: no `undefined`, no dates
 function asJson(value: unknown): Fields {
   let json: unknown
   try {
@@ -225,7 +220,6 @@ function knownKeys(value: Fields, keys: string[], label: string) {
   if (unknown !== undefined) fail(`${label}: "${unknown.slice(0, MAX_NAME_LENGTH)}" is not known`)
 }
 
-/** Where two JSON values differ first, such as `.screens[0].name`. */
 function difference(a: unknown, b: unknown): string | undefined {
   if (Array.isArray(a) && Array.isArray(b)) {
     if (a.length !== b.length) return ''
@@ -239,7 +233,6 @@ function difference(a: unknown, b: unknown): string | undefined {
   }
 }
 
-// `unavailable` says what this build has, not what the entry is
 function withoutMarks(config: Fields): Fields {
   const unmarked = (entries: unknown) => (entries as Fields[]).map(({ unavailable: _unavailable, ...entry }) => entry)
   return { ...config, screens: unmarked(config.screens), connections: unmarked(config.connections) }

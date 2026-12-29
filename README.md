@@ -145,10 +145,8 @@ To go back to `<name>.json.bak` by hand, stop the server, copy it over `<name>.j
 A screen is a Vue component in `screens/`. It is rendered on the server only, and drawn by [Takumi](https://takumi.kane.tw/docs/): it can use the CSS Takumi supports, and no JavaScript runs in it.
 
 ```html
-<!-- screens/hello.vue -->
 <script setup lang="ts">
 defineProps<{ name?: string }>()
-// 'full' on its own, or a half or a quadrant in a mashup
 const { view } = useTrmnlView()
 </script>
 

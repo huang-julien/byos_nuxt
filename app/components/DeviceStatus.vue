@@ -2,7 +2,6 @@
 import { batteryPercent } from '#byos'
 import type { DeviceStatus } from '#byos'
 
-// What a device said about itself on its last call, as badges
 const props = withDefaults(defineProps<{
   /** MAC address of the device. */
   id: string

@@ -2,7 +2,6 @@
 import { maxTextLength } from '#byos'
 import type { SettingValue } from '#byos'
 
-// A password the server never sends back: the value is `true` for the saved one, `false` for none, or a new one
 const props = defineProps<{
   label: string
   help?: string
@@ -24,7 +23,6 @@ watch(value, (value) => {
 
 const typed = computed({
   get: () => (typeof value.value === 'string' ? value.value : ''),
-  // left empty, the field changes nothing
   set: text => value.value = text || Boolean(props.isSaved && !isCleared.value),
 })
 
@@ -34,7 +32,6 @@ const note = computed(() => {
   return isCleared.value ? 'The saved one is removed when you save.' : 'Left empty, the saved one is kept.'
 })
 
-// the button that was pressed goes away: the focus would be lost with it
 const input = useTemplateRef('input')
 const replaceButton = useTemplateRef('replaceButton')
 async function focusInput() {

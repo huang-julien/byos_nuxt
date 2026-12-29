@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// The mark of the app: a display
 </script>
 
 <template>

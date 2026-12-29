@@ -21,7 +21,6 @@ vi.mock('nuxt/internal/server-runtime-config', () => ({ useRuntimeConfig: () => 
 
 const status = { friendlyId: 'ABC123', width: 800, height: 480, seen: AT }
 
-/** What an app hands over. Each test gets its own to change. */
 const source = () => ({
   config: {
     revision: 0,
@@ -56,7 +55,6 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** The server as after a start: its modules remember nothing, and the storage is the same. */
 async function start() {
   vi.resetModules()
   const [store, importing, configs, devices] = await Promise.all([
@@ -67,7 +65,6 @@ async function start() {
   ])
   return { ...store, ...importing, ...configs, ...devices }
 }
-/** Its routes. */
 async function startApp() {
   await start()
   const app = new H3()
@@ -89,7 +86,6 @@ async function startApp() {
   }
 }
 
-/** All the storage holds, but the time of the marker. */
 async function contents(of = storage) {
   const keys = (await of.getKeys()).sort()
   const texts = await Promise.all(keys.map(async key => [key, await of.getItem(key, { type: 'text' })] as const))
@@ -97,13 +93,11 @@ async function contents(of = storage) {
 }
 const marker = () => storage.getItem<{ id: string, state: string, warnings: string[] }>('import.json')
 
-/** A storage whose write number `failing` does not work, nor any after it until `on` is `false`. */
 function failingStorage(failing: number, cut = false) {
   const driver = memory()
   const broken = { on: true, writes: 0 }
   const guarded = <Args extends [string, ...unknown[]]>(run: (...args: Args) => unknown) => (...args: Args) => {
     if (broken.on && ++broken.writes >= failing) {
-      // a server that stops can leave half of a file
       if (cut && broken.writes === failing && typeof args[1] === 'string') driver.setItem!(args[0], args[1].slice(0, args[1].length / 2), {})
       throw new Error(`cannot write ${SECRET}`)
     }
@@ -192,14 +186,12 @@ describe('the first use of a storage', () => {
     const server = await start()
     expect(await server.importStatus()).toMatchObject({ state: 'failed', error: expect.stringContaining('already holds devices') })
     expect(await contents()).toEqual({ 'devices.json': paired })
-    // giving up keeps them
     expect(await server.skipImport()).toEqual({ state: 'skipped', warnings: [] })
     expect(Object.keys(await server.readDevices())).toEqual([OTHER, ID])
   })
 })
 
 describe('a stop in the middle', () => {
-  // staged, the old devices, devices, my-app, config, the marker, and the staged one removed
   const WRITES = 7
 
   async function complete() {
@@ -226,7 +218,6 @@ describe('a stop in the middle', () => {
 
     broken.on = false
     read.mockClear()
-    // the staged result is all it needs from the second write on
     const isStaged = write > 1
     if (isStaged) read.mockRejectedValue(new Error('must not be read'))
     const second = await start()
@@ -270,7 +261,6 @@ describe('a stop in the middle', () => {
     expect((await contents())['my-app.json.before-import']).toBe('{"old": 1}')
   })
 
-  /** A failed import: writes 1 to 8 are the staged result, two copies, devices, my-app, new, config and the marker. */
   async function failAt(write: number, cut: boolean) {
     read.mockImplementation(async () => ({ ...source(), stores: { 'my-app': { token: SECRET }, 'new': { a: 1 } } }))
     const broken = failingStorage(write, cut)
@@ -291,7 +281,6 @@ describe('a stop in the middle', () => {
 
   it.each([false, true].flatMap(cut => [2, 3, 4, 5, 6, 7, 8].map(write => ({ write, cut }))))('at write $write can be skipped, and puts back what was there (cut file: $cut)', async ({ write, cut }) => {
     const { server } = await failAt(write, cut)
-    // a marker that was cut off counts as one on the next start, not for the server that failed to write it
     expect(await server.skipImport()).toEqual({ state: 'skipped', warnings: [] })
     expect(await contents()).toEqual(SKIPPED)
   })
@@ -378,7 +367,6 @@ describe('an import that fails', () => {
       expect(await server.importStatus()).toMatchObject({ state: 'done' })
       expect(await contents()).toMatchObject({ [`${key}.before-import`]: text })
       expect(await storage.hasItem(key)).toBe(false)
-      // it does not come back in the place of a damaged file
       await storage.setItem('devices.json', '{"cut')
       await expect(server.readDevices()).rejects.toThrow(server.BlockedFileError)
     }
@@ -429,7 +417,6 @@ describe('an import that fails', () => {
 
   it('stays skipped when the server stops while it is skipped', async () => {
     read.mockRejectedValue(new Error('no'))
-    // staged, the old devices, the devices removed, the marker, and the staged one removed
     for (const write of [2, 3, 4, 5]) {
       const broken = failingStorage(write)
       broken.on = false
@@ -475,7 +462,6 @@ describe('the routes', () => {
     expect((await send('POST', '/api/admin/import/skip')).status).toBe(409)
     const { json, text } = await send('GET', '/api/admin/state')
     expect(json).toMatchObject({ import: { state: 'done', warnings: ['A clock was left out'] }, devices: [{ id: ID }] })
-    // the note is meant to be read, and holds this text
     expect(text.replace(`"text":"${SECRET}"`, '')).not.toContain(SECRET)
 
     expect(await (await start()).importStatus()).toMatchObject({ warnings: ['A clock was left out'] })

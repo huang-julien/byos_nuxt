@@ -14,6 +14,5 @@ export const Waiting = meta.story({
     await expect(args.onAccept).toHaveBeenCalledOnce()
   },
 })
-/** It registered, and has not asked for a screen yet. */
 export const NoFriendlyId = meta.story({ args: { friendlyId: undefined } })
 export const Saving = meta.story({ args: { disabled: true } })

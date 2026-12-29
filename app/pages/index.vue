@@ -6,14 +6,12 @@ const { state, clockOffset, saving, refresh, setPairing, updateDevice, removeDev
 
 const origin = ref('')
 const browserNow = ref(Date.now())
-// every date here comes from the server: they are compared with its clock
 const now = computed(() => browserNow.value + clockOffset.value)
 let clock: ReturnType<typeof setInterval> | undefined
 let poll: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
   origin.value = window.location.origin
   clock = setInterval(() => browserNow.value = Date.now(), 1000)
-  // a device that pairs or asks for a screen shows up without a reload
   poll = setInterval(() => {
     if (document.visibilityState === 'visible') refresh()
   }, 10000)
@@ -38,7 +36,6 @@ const playlists = computed(() => state.value!.config.playlists.map(playlist => (
 })))
 const playlistOf = (device: Device) => playlistOrDefault(state.value!.config, device.playlist).id
 
-// what is typed, until it is saved
 const names = reactive<Record<string, string>>({})
 const keys = reactive<Record<string, string>>({})
 

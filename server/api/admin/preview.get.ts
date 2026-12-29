@@ -14,7 +14,6 @@ export default defineHandler(async (event) => {
   const device = await findDevice(id)
 
   if (ref === CLOUD_REF) {
-    // without `advance`, looking at the preview does not move the playlist of trmnl.com
     const cloud = device?.cloudKey ? await fetchTrmnlCloudScreen(device.cloudKey).catch(() => null) : null
     if (!cloud) throw createError({ status: 404, message: 'Nothing to show from trmnl.com' })
     return new Response(null, { status: 302, headers: { 'cache-control': 'no-store', 'location': cloud.url } })

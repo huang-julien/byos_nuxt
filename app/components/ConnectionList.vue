@@ -1,5 +1,4 @@
 <script setup lang="ts">
-/** A connection, as the list shows it. */
 export interface ListedConnection {
   id: string
   name: string
@@ -12,7 +11,6 @@ export interface ListedConnection {
   state?: 'env' | 'unavailable'
 }
 
-// The connections of the Connections page, with where each is used
 defineProps<{
   connections: ListedConnection[]
   /** Something is being saved. */

@@ -26,7 +26,6 @@ export default defineHandler(async (): Promise<State> => {
 const unlessUnreadable = async <T>({ state }: ImportStatus, read: () => Promise<T>, placeholder: T) =>
   state === 'failed' ? placeholder : unlessBlocked(read, placeholder)
 
-/** A file of `screens/` without a form: its name is all there is to show. */
 function plainType(name: string): ScreenType {
   return {
     label: name.replace(/[-_]+/g, ' ').replace(/^./, letter => letter.toUpperCase()),

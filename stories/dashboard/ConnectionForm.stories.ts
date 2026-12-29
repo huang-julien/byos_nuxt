@@ -17,7 +17,6 @@ const meta = preview.meta({
   title: 'Dashboard/ConnectionForm',
   component: ConnectionForm,
   args: { fields, saved, modelValue: connection, onSave: fn() },
-  // the form changes the connection it is given: each story has its own copy
   render: args => ({
     setup() {
       const edited = ref<SavedConnection>({ ...args.modelValue, settings: { ...args.modelValue.settings } })
@@ -32,14 +31,12 @@ const meta = preview.meta({
 export const New = meta.story({
   args: { saved: undefined, modelValue: { ...connection, name: 'Umami', settings: defaultSettings(fields) } },
 })
-/** The saved password is not sent to the browser: it is only said to be there. */
 export const SavedPassword = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
     await expect(args.onSave).toHaveBeenCalledOnce()
   },
 })
-/** The address is on another server now: the saved password must not be sent there. */
 export const PasswordAgain = meta.story({
   args: { modelValue: { ...connection, settings: { ...saved, url: 'http://other.lan:3000' } } },
   play: async ({ args, canvas, userEvent }) => {

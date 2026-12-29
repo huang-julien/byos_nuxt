@@ -1,4 +1,3 @@
-/** What `$fetch` throws. */
 export interface FailedCall { status?: number, data?: { message?: string } }
 
 /**

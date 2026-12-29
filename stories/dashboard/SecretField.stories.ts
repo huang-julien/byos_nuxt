@@ -8,7 +8,6 @@ const meta = preview.meta({
   title: 'Dashboard/SecretField',
   component: SecretField,
   args: { label: 'Password', modelValue: false },
-  // the story keeps the value, and shows what the server would be sent
   render: args => ({
     setup() {
       const value = ref<SettingValue>(args.modelValue)
@@ -21,7 +20,6 @@ const meta = preview.meta({
 })
 
 export const NotSet = meta.story()
-/** The focus follows: from Replace and Clear to the field, and back with Keep. */
 export const Saved = meta.story({
   args: { modelValue: true, isSaved: true },
   play: async ({ canvas, userEvent }) => {
@@ -33,9 +31,7 @@ export const Saved = meta.story({
     }
   },
 })
-/** The address it was saved for is on another server now. */
 export const Refused = meta.story({ args: { modelValue: true, isSaved: true, isRefused: true } })
-/** It cannot be left out either. */
 export const RefusedAndRequired = meta.story({
   args: { modelValue: true, isSaved: true, isRefused: true, required: true },
   play: async ({ canvas }) => {

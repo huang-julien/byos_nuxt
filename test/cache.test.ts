@@ -80,7 +80,6 @@ describe('cachedSource', () => {
     const at = Date.now()
     await cachedSource(`${key}`, 60, async () => 'old')
     vi.advanceTimersByTime(2 * MINUTE)
-    // at once: no timer moves here
     expect(await cachedSource(`${key}`, 60, down)).toEqual({ value: 'old', at, stale: true })
     expect(await cachedSource(`${key}`, 60, down)).toEqual({ value: 'old', at, stale: true })
     await vi.advanceTimersByTimeAsync(24 * 60 * MINUTE)
@@ -93,7 +92,6 @@ describe('cachedSource', () => {
     await cachedSource(`${key}:used`, 60, used)
     await cachedSource(`${key}:unused`, 60, unused)
     for (let index = 0; index < 198; index++) await cachedSource(`${key}:${index}`, 60, async () => index)
-    // the oldest of the 200, until it is read again
     await cachedSource(`${key}:used`, 60, used)
     await cachedSource(`${key}:one-more`, 60, async () => 'one more')
     await cachedSource(`${key}:used`, 60, used)

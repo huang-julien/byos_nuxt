@@ -11,14 +11,12 @@ const meta = preview.meta({
 })
 
 export const Restored = meta.story()
-/** The server refuses what needs this file until it is restored by hand, or emptied. */
 export const Blocked = meta.story({ args: { notices: [{ file: 'devices', restored: false, at }] } })
 export const Several = meta.story({
   args: { notices: [{ file: 'devices', restored: false, at }, { file: 'config', restored: true, at }, { file: 'logs', restored: true, at }] },
 })
 export const StartingOver = meta.story({
   args: { notices: [{ file: 'devices', restored: false, at }] },
-  // its dialog would cover the docs page
   tags: ['!autodocs'],
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Start over empty' }))

@@ -22,7 +22,6 @@ const meta = preview.meta({
 export const Healthy = meta.story()
 export const LowBattery = meta.story({ args: { status: { ...status, battery: 3.12 } } })
 export const SeenDaysAgo = meta.story({ args: { status: { ...status, seen: '2026-12-24T09:00:00Z' } } })
-/** A firmware that sends only what it has to. */
 export const Minimal = meta.story({
   args: { status: { friendlyId: 'CBA595', width: 800, height: 480, seen: '2026-12-28T17:59:50Z' } },
 })

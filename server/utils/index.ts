@@ -1,4 +1,3 @@
-// All that is auto-imported, with `storage.ts` and `import.ts`: Nuxt does not look into the directories, which are internal.
 export { resolveByosItem } from './byos/byos'
 export { byosSecretFilter } from './byos/secrets'
 export { changeStore, readStore, writeStore } from './byos/store'

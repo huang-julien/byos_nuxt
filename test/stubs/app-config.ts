@@ -1,6 +1,5 @@
 import type { ByosConfig } from '#byos'
 
-// The `app.config.ts` of an app that extends this one
 export default {
   byos: {
     screens: {

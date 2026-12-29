@@ -2,7 +2,6 @@
 import { MASHUP_LAYOUTS } from '#byos'
 import type { MashupLayoutName } from '#byos'
 
-// The seven mashup layouts of trmnl.com, to pick one
 const layout = defineModel<MashupLayoutName>({ required: true })
 const layouts = Object.entries(MASHUP_LAYOUTS) as Array<[MashupLayoutName, { label: string }]>
 </script>

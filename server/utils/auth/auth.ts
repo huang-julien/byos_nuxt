@@ -20,7 +20,6 @@ export async function isLoggedIn(event: RequestEvent) {
   if (!getCookie(event, String(useRuntimeConfig().session.name))) return false
   const { user, secure } = await getUserSession(event)
   if (user) return secure?.passwordKey === await passwordKey()
-  // expired or not ours: `getUserSession()` answered with an empty session, which this takes back
   await logOut(event)
   return false
 }
@@ -67,7 +66,6 @@ const sessionConfig = (event: RequestEvent) => ({
   cookie: { secure: getRequestURL(event, { xForwardedProto: true }).protocol === 'https:' },
 })
 
-/** Changes with the admin password. Kept in the session, so that a new password logs every browser out. */
 async function passwordKey() {
   const secret = encode(await deriveSecret('byos-nuxt:admin'))
   const key = await subtle.importKey('raw', secret, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { ConnectionType, SavedConnection } from '#byos'
 
-// Adds or edits a connection: it is open while it has one
 const props = defineProps<{
   type?: ConnectionType
   /** What the editor started from. Missing for a new one. */
@@ -20,11 +19,9 @@ async function overwrite() {
   const isDeleted = !props.conflict?.stored
   emit('overwrite')
   await nextTick()
-  // checked like any other save: a password can be missing now
   if (!isDeleted) form.value?.$el.requestSubmit()
 }
 
-// the title stays while the modal fades out
 const title = ref('')
 watch(() => connection.value && (props.saved ? `Edit ${props.saved.name}` : `New connection: ${props.type?.label}`), (next) => {
   title.value = next || title.value

@@ -20,7 +20,6 @@ const meta = preview.meta({
   title: 'Dashboard/ConnectionModal',
   component: ConnectionModal,
   args: { type, saved, onSave: fn(), onReload: fn(), onOverwrite: fn() },
-  // closed until its button is pressed: an open one would cover the docs page
   render: args => ({
     setup() {
       const connection = ref<SavedConnection>()
@@ -42,7 +41,6 @@ const meta = preview.meta({
 
 export const New = meta.story({ args: { saved: undefined }, tags: ['!autodocs'] })
 export const Edit = meta.story({ tags: ['!autodocs'] })
-/** It cannot be saved before one of the versions is chosen. */
 export const ChangedElsewhere = meta.story({
   args: { conflict: { stored: { ...saved, revision: 2 } } },
   tags: ['!autodocs'],
@@ -53,11 +51,9 @@ export const ChangedElsewhere = meta.story({
     await expect(args.onReload).toHaveBeenCalledOnce()
     await userEvent.click(screen.getByRole('button', { name: 'Overwrite' }))
     await expect(args.onOverwrite).toHaveBeenCalledOnce()
-    // the form is sent by itself, once it was checked
     await waitFor(() => expect(args.onSave).toHaveBeenCalledOnce())
   },
 })
-/** It becomes a new one, which is only saved with its own button. */
 export const DeletedElsewhere = meta.story({
   args: { conflict: {} },
   tags: ['!autodocs'],
@@ -69,7 +65,6 @@ export const DeletedElsewhere = meta.story({
     await expect(args.onSave).not.toHaveBeenCalled()
   },
 })
-/** Nothing can be changed or closed until the server has answered. */
 export const Saving = meta.story({
   args: { loading: true },
   tags: ['!autodocs'],

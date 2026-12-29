@@ -16,7 +16,6 @@ const config = vi.hoisted(() => ({
 }))
 vi.mock('nuxt/internal/server-runtime-config', () => ({ useRuntimeConfig: () => config }))
 
-// the guard and the login route as they are, in front of a route that says it was reached
 const app = new H3()
 app.use(guard as never)
 app.post('/api/login', login as never)
@@ -112,7 +111,6 @@ describe('a password that is too short', () => {
     }
     expect(warn.mock.calls.flat().filter(line => line.includes('12 characters'))).toHaveLength(1)
     expect(await isReached(await send('/api/display'))).toBe(true)
-    // Nuxt reads an env value made of digits as a number
     config.adminPassword = 123456789012 as never
     expect(await isReached(await send('/login'))).toBe(true)
     warn.mockRestore()

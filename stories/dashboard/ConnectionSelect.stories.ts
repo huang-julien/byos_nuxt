@@ -11,7 +11,6 @@ const meta = preview.meta({
   title: 'Dashboard/ConnectionSelect',
   component: ConnectionSelect,
   args: { label: 'Umami', modelValue: '', connections: several, canAdd: true, onAdd: fn() },
-  // the story keeps the value, and shows what the server would be sent
   render: args => ({
     setup() {
       const value = ref<SettingValue>(args.modelValue)
@@ -23,7 +22,6 @@ const meta = preview.meta({
   }),
 })
 
-/** None is saved yet, and none is set in the environment. */
 export const None = meta.story({
   args: { connections: [] },
   play: async ({ args, canvas, userEvent }) => {
@@ -31,10 +29,8 @@ export const None = meta.story({
     await expect(args.onAdd).toHaveBeenCalledOnce()
   },
 })
-/** Without a choice, the screen gets the one of the environment. */
 export const SetByTheEnvironment = meta.story({ args: { hasEnv: true } })
 export const Several = meta.story({ args: { modelValue: 'work' } })
-/** The form cannot be sent until one is chosen. */
 export const Required = meta.story({
   args: { required: true },
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -45,12 +41,10 @@ export const Required = meta.story({
     await expect(form.checkValidity()).toBe(true)
   },
 })
-/** Its type has no form in this app. */
 export const CannotAdd = meta.story({
   args: { canAdd: false },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('button', { name: /^Add/ })).toBeNull()
   },
 })
-/** The one it had is not saved any more: the screen gets none until another is chosen. */
 export const Removed = meta.story({ args: { modelValue: 'gone' } })

@@ -4,7 +4,6 @@ import type { ByosConfig, Config, Connection, ConnectionType, Mashup, MashupLayo
 import { SCREEN_TYPES } from '../../../shared/screens'
 import { changeStore, readStore } from './store'
 
-/** The props of a screen: its settings, with the connections themselves in place of their ids. */
 export type ScreenProps = Record<string, SettingValue | Connection | null>
 export interface ResolvedScreen { type: string, settings: ScreenProps }
 type ResolvedItem
@@ -12,19 +11,14 @@ type ResolvedItem
     | { kind: 'mashup', layout: MashupLayoutName, parts: Array<ResolvedScreen | null> }
 
 interface ConfigWrite {
-  /** Whether the input was saved. It is not when another save came first, or when there is a `problem`. */
   saved: boolean
-  /** Why the input is refused, such as a saved password that cannot be used for it. */
   problem?: string
-  /** The config as it is now in the storage. */
   config: Config
 }
 
-/** A config as `sanitizeConfig()` answers it. */
 interface SafeConfig extends Config { connections: SavedConnection[] }
 
 type Fields = Record<string, unknown>
-/** A form, and what was saved for it. */
 interface SavedForm { settings: ScreenSettings, unavailable?: true }
 
 const EMPTY: Config = {
@@ -40,14 +34,12 @@ export const MAX_TYPE_LENGTH = 64
 export const MAX_ENTRIES = { screens: 200, mashups: 100, playlists: 50, connections: 50 }
 export const MAX_PLAYLIST_ITEMS = 100
 
-// Step `n` turns a file of version `n` into version `n + 1`.
-// Version 0 had no `version`: `sanitizeConfig()` fills in all it lacked.
 const MIGRATIONS: Array<(stored: Fields) => Fields> = [stored => stored]
 export const CONFIG_VERSION = MIGRATIONS.length
 
 /**
- * A config that is safe to save and to render, whatever was sent. A screen whose file is not in the build is kept
- * and marked, as is a connection without its form. Playlist entries and mashup parts that point at nothing are dropped.
+ * A config that is safe to save and to render, whatever was sent. What has no form in the build is kept and marked.
+ * Playlist entries and mashup parts that point at nothing are dropped.
  */
 export function sanitizeConfig(input: unknown, files: string[]): SafeConfig {
   const given = record(input)
@@ -117,16 +109,12 @@ export function sanitizeConfig(input: unknown, files: string[]): SafeConfig {
   }
 }
 
-/**
- * What is wrong with a config sent to be saved, or `undefined` when it can be: its shape, or what is too long to be
- * kept whole.
- */
+/** What is wrong with a config sent to be saved, or `undefined` when it can be. */
 export function configProblem(input: unknown): string | undefined {
   if (!isRecord(input)) return 'The config has to be a JSON object'
   if (!Number.isSafeInteger(input.revision)) return '`revision` has to be the one the config was read with'
   if (typeof input.minutes !== 'number') return '`minutes` has to be a number'
   for (const [key, max] of Object.entries(MAX_ENTRIES)) {
-    // a config from before the connections has none
     const entries = key === 'connections' && input[key] === undefined ? [] : input[key]
     if (!Array.isArray(entries) || !entries.every(entry => isRecord(entry) && isId(entry.id))) {
       return `\`${key}\` has to be a list of objects with an \`id\``
@@ -149,7 +137,6 @@ export function configProblem(input: unknown): string | undefined {
     || (input.connections as Fields[] | undefined)?.map(entry => settingsProblem('connection', entry, connectionType(String(entry.type)))).find(Boolean)
 }
 
-/** The saved config, brought to the current version. */
 export async function readConfig(files: string[]) {
   return parseConfig(await readStore<Fields>('config', { ...EMPTY }), files)
 }
@@ -171,8 +158,8 @@ export function writeConfig(files: string[], input: unknown): Promise<ConfigWrit
 }
 
 /**
- * The config as the dashboard gets it: of a password, only whether it is set. The settings of a screen that is not in
- * the build, or of a connection without its form, are left out: nothing says which of them are passwords.
+ * The config as the dashboard gets it: of a password, only whether it is set. Settings without a form are left out,
+ * as nothing says which of them are passwords.
  */
 export function dashboardConfig(config: Config): Config {
   return {
@@ -189,8 +176,8 @@ export function dashboardConfig(config: Config): Config {
 }
 
 /**
- * The settings the dashboard sent for a screen, with the saved passwords it does not have. It sends a new one as a text,
- * and `false` to clear it. A saved one is not used when the screen now reads from another server: it would be sent there.
+ * The settings the dashboard sent for a screen, with the saved passwords it does not have. `false` clears one.
+ * A saved one is not used when the screen now reads from another server: it would be sent there.
  */
 export function fillSecrets(type: string, input: unknown, saved?: ScreenInstance): { settings: Fields, problem?: string } {
   return fillForm(screenType(type)?.fields || [], input, saved?.type === type ? saved : undefined)
@@ -261,7 +248,7 @@ export const screenType = (name: string) => screenForm(name) || undefined
 
 const connectionFields = (type: string) => (screenType(type)?.fields || []).filter(field => field.type === 'connection')
 
-// an empty choice is the one of the environment. One that is gone is not: its screen would read from another server
+// a removed connection must not fall back to the one of the environment: its screen would read from another server
 function findConnection(config: Config, type: string, id: unknown): Connection | null {
   if (!id || id === ENV_CONNECTION) return envConnection(type)
   const found = config.connections?.find(connection => connection.id === id && connection.type === type && !connection.unavailable)
@@ -292,7 +279,6 @@ function withSecrets(input: Fields, current: SafeConfig) {
   return { entries: { screens, connections }, problem }
 }
 
-// the dashboard had no form for it, nor its settings. That form can be back since: an open tab does not know
 const isUnchangeable = (sent: Fields, saved: { type: string }) => sent.unavailable === true && saved.type === sent.type
 
 function fillForm(fields: ScreenField[], input: unknown, saved?: SavedForm): { settings: Fields, problem?: string } {
@@ -310,7 +296,6 @@ function fillForm(fields: ScreenField[], input: unknown, saved?: SavedForm): { s
   return { settings, problem }
 }
 
-/** Why the connections of these screens cannot be saved: one that was removed, or that never was. */
 function usageProblem(config: SafeConfig, current: SafeConfig) {
   for (const screen of config.screens) {
     for (const { key, connection: type } of connectionFields(screen.type)) {
@@ -318,7 +303,6 @@ function usageProblem(config: SafeConfig, current: SafeConfig) {
       if (!id || id === ENV_CONNECTION || config.connections.some(connection => connection.id === id && connection.type === type)) continue
       const removed = !config.connections.some(connection => connection.id === id) && current.connections.find(connection => connection.id === id)
       if (removed) return `"${removed.name}" is still used by the screen "${screen.name}"`
-      // one that is saved already does not stop other changes: its screen gets `null`
       const saved = current.screens.find(({ id }) => id === screen.id)
       if (saved?.type !== screen.type || saved.settings[key] !== id) return `The screen "${screen.name}" uses a connection that does not exist`
     }
@@ -329,13 +313,12 @@ function nextRevision(connection: SavedConnection, current: SafeConfig) {
   const saved = current.connections.find(({ id }) => id === connection.id)
   const content = ({ name, settings }: SavedConnection) => JSON.stringify([name, settings])
   if (saved && content(saved) === content(connection)) return saved.revision
-  // the time, as a removed connection can come back with its id, and an older file from a backup
+  // the time: a removed connection can come back with its id, and an older file from a backup
   return Math.max((saved?.revision ?? 0) + 1, Date.now())
 }
 
 function parseConfig(stored: Fields, files: string[]) {
   const version = Number(stored.version ?? 0)
-  // an older build would drop what it does not know on the next save
   if (version > CONFIG_VERSION) throw new Error(`config.json has version ${version}, this build reads up to ${CONFIG_VERSION}`)
   for (const migrate of MIGRATIONS.slice(version)) stored = migrate(stored)
   return sanitizeConfig(stored, files)
@@ -349,7 +332,6 @@ function playlistItems(input: unknown, refs: Set<unknown>): PlaylistItem[] {
     if (!refs.has(entry.ref)) return []
     let id = entry.id
     if (!isId(id) || used.has(id)) {
-      // the same on each read: a config from before the ids is only written on the next save
       let number = index
       do id = `item${number++}`
       while (given.has(id) || used.has(id as string))
@@ -360,7 +342,6 @@ function playlistItems(input: unknown, refs: Set<unknown>): PlaylistItem[] {
   })
 }
 
-/** Settings of a screen or a connection whose form is not known: kept as they are, for when its file is back. */
 function keptSettings(input: unknown): ScreenSettings {
   const entries = Object.entries(record(input)).slice(0, 50).flatMap(([key, value]): Array<[string, SettingValue]> => {
     if (typeof value === 'string') return [[key, value.slice(0, maxTextLength())]]

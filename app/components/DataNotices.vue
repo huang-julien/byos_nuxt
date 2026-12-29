@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { StoreNotice } from '#byos'
 
-// Says which files of the data folder were damaged, on every page
 const props = defineProps<{
   notices: StoreNotice[]
   /** Something is being saved. */
@@ -12,7 +11,6 @@ const emit = defineEmits<{ dismiss: [], startOver: [file: string] }>()
 const restored = computed(() => props.notices.filter(notice => notice.restored))
 const blocked = computed(() => props.notices.filter(notice => !notice.restored))
 
-// closed once the file is not blocked any more
 const asked = ref('')
 const emptying = computed(() => blocked.value.find(notice => notice.file === asked.value)?.file)
 </script>

@@ -2,7 +2,6 @@
 import { mashupLayout } from '#byos'
 import type { MashupLayoutName } from '#byos'
 
-// A small drawing of a mashup layout
 const props = defineProps<{ layout: MashupLayoutName }>()
 const layout = computed(() => mashupLayout(props.layout))
 </script>

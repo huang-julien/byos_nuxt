@@ -2,18 +2,14 @@ import { assertBodySize } from 'nitro/h3'
 import { defineHandler, getRequestIP, getRequestURL, useRuntimeConfig } from 'nuxt/server'
 import { isLoggedIn, logOut, passwordProblem, refuseWrite } from '../utils/auth/auth'
 
-// Called by the device, which nuxt-trmnl checks with the device's own key or a signed URL
 const DEVICE_ROUTES = ['/api/setup', '/api/display', '/api/log']
-// What the login page needs. The scripts hold no data: it comes from `/api/admin/state`.
 const LOGIN_ROUTES = ['/api/login', '/favicon.svg', '/favicon.ico', '/robots.txt']
 const LOGIN_ASSETS = ['/_nuxt/', '/_fonts/', '/api/_nuxt_icon/']
 const SESSION_ROUTE = '/api/_auth/session'
 const CONFIG_ROUTE = '/api/admin/config'
-// nuxt-trmnl's previews, Storybook and the dev tools
 const DEV_ROUTES = /^\/(?:__trmnl__|__nuxt|_nuxt|_storybook|@)/
 const LOOPBACK = /^(?:(?:::ffff:)?127\.|::1$)/i
 const MAX_BODY_BYTES = 64 * 1024
-/** All the screens with their texts, sent by a browser that is logged in. */
 const MAX_CONFIG_BYTES = 1024 * 1024
 
 export default defineHandler(async (event) => {
@@ -40,7 +36,6 @@ export default defineHandler(async (event) => {
   }
   if (LOGIN_ROUTES.includes(pathname) || LOGIN_ASSETS.some(path => pathname.startsWith(path))) return
 
-  // it only expires the cookie: a browser with an old session can log out too
   if (pathname === SESSION_ROUTE && method === 'DELETE') {
     await logOut(event)
     return { loggedOut: true }

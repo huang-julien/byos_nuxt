@@ -6,7 +6,6 @@ export interface Weather {
   days: Array<{ date: string, min: number, max: number, rain: number | null, summary: string }>
 }
 
-// WMO weather interpretation codes, as Open-Meteo sends them
 const SUMMARIES: Array<[codes: number[], summary: string]> = [
   [[0], 'Clear sky'],
   [[1], 'Mostly clear'],
@@ -38,7 +37,6 @@ async function locate(city: string) {
 }
 
 async function forecast(city: string, units: string): Promise<Weather> {
-  // a city does not move
   const { value: place } = await cachedSource(`place:${city.toLowerCase()}`, 30 * 24 * 60 * 60, () => locate(city))
   const imperial = units === 'imperial' ? '&temperature_unit=fahrenheit&wind_speed_unit=mph' : ''
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}`

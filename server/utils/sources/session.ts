@@ -1,9 +1,7 @@
 import type { Connection } from '#byos'
 
-/** What a login answers: whatever the calls need, and how long it can be used. */
 interface NewSession<S> { session: S, seconds: number }
 
-/** One login of a connection, with when it stops being used, in ms. */
 interface Kept { session: unknown, until: number }
 interface Entry {
   kept?: Kept
@@ -12,10 +10,8 @@ interface Entry {
 }
 
 const MAX_SESSIONS = 100
-/** How long a login that failed is not tried again, so that a wrong password does not lock the account. */
 const FAILED_LOGIN_TTL = 30 * 1000
 
-/** To throw when a server no longer takes the session: `withSession()` logs in again, once. */
 export class SessionExpired extends Error {
   override name = 'SessionExpired'
 }
@@ -38,7 +34,6 @@ export async function withSession<S, T>(
   catch (error) {
     if (!isExpired(error)) throw error
   }
-  // another call can already have a newer one
   if (entry.kept === kept) entry.kept = undefined
   return use((await sessionOf(entry, logIn)).session as S, connection)
 }
@@ -48,18 +43,15 @@ const entries = new Map<string, Entry>()
 function entryOf(key: string): Entry {
   const entry = entries.get(key) || {}
   if (!entries.has(key)) dropOlder(key)
-  // the entries are kept from the least to the most recently used
   entries.delete(key)
   entries.set(key, entry)
   if (entries.size > MAX_SESSIONS) {
-    // without one that is logging in, or the next call would log in too
     const oldest = [...entries].find(([other, { pending }]) => other !== key && !pending)
     if (oldest) entries.delete(oldest[0])
   }
   return entry
 }
 
-// the sessions of the connection as it was before it changed
 function dropOlder(key: string) {
   const { id, revision } = partsOf(key)
   for (const other of entries.keys()) {

@@ -11,12 +11,10 @@ const meta = preview.meta({
 })
 
 export const Weather = meta.story()
-/** A file of `screens/` that has no form: its path stands in for a description. */
 export const OwnScreen = meta.story({
   args: { label: 'Pihole', description: 'screens/pihole.vue', icon: 'i-lucide-file-code' },
 })
 
-/** Every built-in screen, as the Screens page lists them. */
 export const All = meta.story({
   render: () => () => h(
     'div',
