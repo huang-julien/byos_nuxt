@@ -8,13 +8,13 @@ export default defineConfig({
   oxc: { define: { 'import.meta.dev': 'globalThis.isDev' } },
   resolve: {
     alias: {
-      '#shared': file('./shared'),
-      './storage': file('./test/stubs/storage.ts'),
+      '#byos': file('./shared/byos.ts'),
+      'nuxt/internal/server-app-config': file('./test/stubs/app-config.ts'),
       '#trmnl/server': file('./node_modules/nuxt-trmnl/dist/runtime/server/index.js'),
       '#trmnl/screens': file('./test/stubs/trmnl.ts'),
       '#trmnl/assets': file('./test/stubs/trmnl.ts'),
     },
   },
   // lets a test give them a runtime config
-  test: { server: { deps: { inline: [/nuxt-nightly/, /nuxt-auth-utils/, /nuxt-trmnl/] } } },
+  test: { setupFiles: ['./test/stubs/storage.ts'], server: { deps: { inline: [/nuxt-nightly/, /nuxt-auth-utils/, /nuxt-trmnl/] } } },
 })

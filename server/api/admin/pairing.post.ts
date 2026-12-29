@@ -1,5 +1,5 @@
 import { defineHandler, readBody } from 'nuxt/server'
-import { setPairing } from '../../utils/devices'
+import { setPairing } from '../../utils/byos/devices'
 
 export default defineHandler(async (event) => {
   const body = await readBody(event) as { open?: unknown } | undefined

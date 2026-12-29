@@ -1,5 +1,5 @@
 import { createError, defineHandler, readBody } from 'nuxt/server'
-import { startOver } from '../../../utils/store'
+import { startOver } from '../../../utils/byos/store'
 
 export default defineHandler(async (event) => {
   const body = await readBody(event) as { file?: unknown } | undefined

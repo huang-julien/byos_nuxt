@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { fetchWeather } from '~~/server/utils/weather'
+import { fetchWeather } from '../server/utils/sources/weather'
 
 const props = defineProps<{ city?: string, units?: string }>()
 const { view } = useTrmnlView()

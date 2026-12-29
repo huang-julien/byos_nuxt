@@ -14,6 +14,7 @@ It is built with [Nuxt](https://nuxt.com) 5 and [nuxt-trmnl](https://github.com/
 - **Mashups**: several screens on one display, in the seven layouts of trmnl.com
 - **trmnl.com**: keep the playlist your device has there, as an entry of your playlist here
 - **Your own screens**: a Vue file in `screens/`
+- **Your own app**: [extend this one](#build-your-own-app-on-it) as a Nuxt layer
 
 ## Quick start
 
@@ -96,6 +97,7 @@ Everything the dashboard saves goes through [unstorage](https://unstorage.unjs.i
 - `<name>.json.bak` is the file as it was before the last save.
 - `<name>.json.corrupt-<time>` is a file that was damaged, and set aside.
 - `notices.json` lists the files that were restored, until you dismiss the notice in the dashboard.
+- `import.json` says that [data of an earlier app](#bring-the-data-you-had) was imported, or skipped. Do not remove it. `<name>.json.before-import` is a file of that app that the import replaced.
 
 Only one server can use a storage at a time: two would overwrite each other's changes.
 
@@ -164,20 +166,224 @@ const { view } = useTrmnlView()
 </style>
 ```
 
-It is listed under **Screens** after a new build (`pnpm build`, or `docker compose up -d --build`), or a restart of `pnpm dev`. To give it settings, describe its form in `shared/screens.ts`. Each field reaches the screen as a prop:
+It is listed under **Screens** after a new build (`pnpm build`, or `docker compose up -d --build`), or a restart of `pnpm dev`. To give it settings, describe its form in `app/app.config.ts`. Each field reaches the screen as a prop:
 
 ```ts
-hello: {
-  label: 'Hello',
-  description: 'Greets someone.',
-  icon: 'i-lucide-hand',
-  fields: [{ key: 'name', label: 'Name', type: 'text', default: 'world' }],
-},
+export default defineAppConfig({
+  byos: {
+    screens: {
+      hello: {
+        label: 'Hello',
+        description: 'Greets someone.',
+        icon: 'i-lucide-hand',
+        fields: [{ key: 'name', label: 'Name', type: 'text', default: 'world' }],
+      },
+    },
+  },
+})
 ```
+
+A field is a `text`, `textarea`, `url`, `number`, `select`, `toggle` or `password`. A `password` is given to the screen and never sent back to the browser: the dashboard only says that one is saved. It is stored [in plain text](#security). Use a `url` field for the address it is sent to, in a screen and in a [connection](#connections): when that one changes to another server, the password has to be entered again. An address in a `text` field is not checked, and the saved password follows it.
+
+The passwords of a screen are taken out of the errors it throws. When it catches an error and draws or logs the message itself, nothing is taken out: do not show it as it is.
 
 A screen whose file is gone from the build is kept with its settings, and marked "not in this build". Devices skip it until the file is back.
 
 In dev (`pnpm dev`), `/__trmnl__/hello.png` previews a screen while you write it. See the [nuxt-trmnl documentation](https://huang-julien.github.io/nuxt-trmnl/screens/create) for what a screen can use.
+
+## Build your own app on it
+
+Another Nuxt app can use this one as a [layer](https://nuxt.com/docs/getting-started/layers), and hold only what is yours. Your screens need a version of nuxt-trmnl that reads the `screens/` of layers: 0.1.2 does not.
+
+Clone this repository next to your app, run `pnpm install` in it, and extend it. Your app needs the same `nuxt`, `nitro`, `vue` and `vue-router`: for `nuxt`, which is a nightly, the exact version in the `pnpm-lock.yaml` of this repository. On Windows, keep both on the same drive.
+
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  extends: ['../byos_nuxt'],
+})
+```
+
+A screen is a file of your own `screens/`, with its form in your `app/app.config.ts`:
+
+```ts
+export default defineAppConfig({
+  byos: {
+    title: 'My screens',
+    nav: [{ label: 'Status', to: '/status', icon: 'i-lucide-activity' }],
+    screens: {
+      pihole: {
+        label: 'Pi-hole',
+        description: 'What was blocked today.',
+        icon: 'i-lucide-shield',
+        fields: [
+          { key: 'url', label: 'Address', type: 'url', default: '', required: true },
+          { key: 'password', label: 'Password', type: 'password' },
+        ],
+      },
+      // not offered in the dashboard
+      rss: false,
+    },
+  },
+  ui: { colors: { primary: 'blue' } },
+})
+```
+
+A file, or a form, with the name of a built-in one replaces it. So does any file of `app/pages/`, `app/layouts/` and `app/components/` (`AppMark` is the logo). To save somewhere else, export `byosStorage()` from a `server/utils/storage.ts` of your own, as in [Storage](#storage): your app then needs `unstorage` in its own dependencies, in the version of this repository.
+
+These are auto-imported, in your server code and in your screens:
+
+- `withSession` and `SessionExpired` share one login between the screens of a [connection](#keep-a-login).
+- `readStore`, `writeStore` and `changeStore` keep a small JSON value under a name of yours, in the same storage. `config`, `devices`, `import`, `import-skip`, `import-staged`, `logs`, `notices`, `pairing` and `positions` are taken.
+- `cachedSource` and `loadSource` keep what a screen loaded, and turn an error into a text for it.
+- `fetchSource` reads a web address, up to 2 MB, and refuses private ones unless told otherwise.
+- `ScreenFrame` and `ScreenError`, in screens only: the frame and the error state of the built-in ones.
+
+Your own utils are auto-imported from the top level of your `server/utils/`, as in any Nuxt app. The directories in the `server/utils/` of this repository are internal.
+
+### Connections
+
+When several screens read from the same server, its address and password can be saved once, as a connection. Describe its form in `app/app.config.ts`, and use a `connection` field in the form of the screens:
+
+```ts
+export default defineAppConfig({
+  byos: {
+    connections: {
+      umami: {
+        label: 'Umami',
+        icon: 'i-lucide-chart-line',
+        // optional: the key of `runtimeConfig` for one that is set in the environment
+        env: 'umami',
+        fields: [
+          { key: 'url', label: 'Address', type: 'url', default: '', required: true },
+          { key: 'username', label: 'User', type: 'text', default: '' },
+          { key: 'password', label: 'Password', type: 'password' },
+        ],
+      },
+    },
+    screens: {
+      visits: {
+        label: 'Visits',
+        description: 'Who came today.',
+        icon: 'i-lucide-users',
+        fields: [{ key: 'server', label: 'Umami', type: 'connection', connection: 'umami' }],
+      },
+    },
+  },
+})
+```
+
+The dashboard then has a **Connections** page, where they are added, edited and deleted. It stays for as long as one is saved. One can also be added from the form of a screen.
+
+The screen gets the connection itself as its prop, typed `Connection | null` from `#byos`:
+
+- `settings` holds the values of its form, with the password.
+- `key` changes each time the connection does, is never used again for other settings, and holds no secret. Use it in the key of `cachedSource`.
+- It is `null` when the connection was removed, or when none is chosen and none is set in the environment.
+
+With `env: 'umami'` and `runtimeConfig: { umami: { url: '', username: '', password: '' } }` in your `nuxt.config.ts`, setting `NUXT_UMAMI_URL` adds a read-only connection, with the id `env`. A screen gets it when it was chosen, or when nothing was.
+
+A connection that a screen uses cannot be removed, unless the form of that screen is gone from `app.config.ts`: the server cannot tell then. Its type cannot be changed. The id `env` is reserved.
+
+#### Keep a login
+
+`withSession` logs in once for all the screens of a connection, and keeps the session in memory:
+
+```ts
+// server/utils/umami.ts
+import type { Connection } from '#byos'
+
+export const readVisits = (connection: Connection) => withSession(connection, logIn, async (token) => {
+  const response = await fetch(new URL('/api/websites', String(connection.settings.url)), { headers: { authorization: `Bearer ${token}` } })
+  // logs in again, and calls this once more
+  if (response.status === 401) throw new SessionExpired()
+  return response.json()
+})
+
+async function logIn({ settings: { url, username, password } }: Connection) {
+  const response = await fetch(new URL('/api/auth/login', String(url)), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  })
+  if (!response.ok) throw new Error(`Umami answered ${response.status}`)
+  const { token } = await response.json() as { token: string }
+  return { session: token, seconds: 60 * 60 }
+}
+```
+
+A login that failed is not tried again for 30 seconds, unless the connection is changed.
+
+### Bring the data you had
+
+If your app saved its screens and devices in its own way before, export `byosImport` from a `server/utils/import.ts` of your own. It hands that data over in the format of this server:
+
+```ts
+import type { Config, StoredDevices } from '#byos'
+
+export const byosImport = defineByosImport({
+  id: 'my-app-1',
+  async read(storage) {
+    const old = await storage.getItem<{ clocks: string[], devices: StoredDevices }>('my-app.json')
+    // no such file: there is nothing to import, and the server starts empty
+    if (old === null) return null
+    // an empty or damaged file is answered as a text, without an error
+    if (!Array.isArray(old.clocks)) throw new Error('my-app.json has no list of clocks')
+
+    const screens = old.clocks.map((timeZone, index) => ({
+      id: `clock${index}`,
+      type: 'clock',
+      name: timeZone,
+      settings: { timeZone, hour12: false, locale: 'en-GB' },
+    }))
+    const items = screens.map(({ id }, index) => ({ id: `item${index}`, ref: `screen:${id}` as const, minutes: null }))
+    const config: Config = {
+      revision: 0,
+      minutes: 15,
+      screens,
+      mashups: [],
+      playlists: [{ id: 'main', name: 'Main', items }],
+      defaultPlaylist: 'main',
+      // one of a type of your `app.config.ts`, for the screens that have its id as their setting
+      connections: [
+        { id: 'home', type: 'umami', name: 'Home', revision: 0, settings: { url: 'http://umami.lan:3000', username: '', password: '' } },
+      ],
+    }
+    return { config, devices: old.devices, warnings: ['The weather was not imported'] }
+  },
+})
+```
+
+It runs on the first use of a storage that has no `config.json`, and only once. `storage` is the one of `byosStorage()`: read from it, write nothing, and do not call `readStore` here, which waits for the import.
+
+- `getItem` answers `null` for a file that is not there. For an empty one, or one with damaged JSON, it answers a text and does not throw: check what you got, and throw. An importer that returns `null` then starts the server empty, without a word.
+- Everything is checked before anything is saved. A wrong entry stops the import, and the error names it. Only the last status of a device can be left out, with a warning.
+- Each device needs its `apiKey`, the one it already has: it then goes on without being paired again.
+- `stores` can hold other files, by the name `readStore` takes. A file of the same name is kept as `<name>.json.before-import`.
+- It is refused when this server already had devices: `devices.json`, its `.bak` or a `.corrupt-<time>` copy of it holds some with a key, or one of these copies cannot be read. A copy your app made in another format is moved to `<its name>.before-import`, and put back when the import is skipped.
+- The `revision` of a connection can be 0.
+- `read` has 60 seconds.
+- `warnings` are shown in the dashboard until you dismiss them.
+- To refuse, throw an error. **Its message is shown in the dashboard and logged, so it must not contain a secret.** Throw a plain `Error` for that: any other kind, such as the `SyntaxError` of `JSON.parse`, can repeat your data, and is replaced by a fixed text.
+
+When the import fails, nothing else is read or saved, and devices get an error until you run it again or skip it from the dashboard. It also runs again on the next start. To skip it is to start empty, for good: the old `devices.json` is kept as `devices.json.before-import`, and the files that `stores` had already replaced are put back. If it was refused because of a `devices.json.corrupt-<time>` copy and there is no `devices.json`, the devices stay blocked after that, until you press **Start over empty** in the dashboard.
+
+### What your app can rely on
+
+These are meant to stay as they are. Anything else can change with any update.
+
+- **Types**, from `#byos`: `ByosConfig`, `ScreenType`, `ScreenField`, `ConnectionType`, `Connection`, `SavedConnection`, `ByosImportResult`, `Config`, `StoredDevices`.
+- **Server utils**: `byosStorage`, `byosImport` and `defineByosImport`, `readStore`, `writeStore`, `changeStore`, `cachedSource`, `loadSource`, `fetchSource`, `withSession`, `SessionExpired`. `resolveByosItem` and `byosSecretFilter` are auto-imported too, but only for the `byos` screen.
+- **Components** for your pages: `PageHeader`, `EmptyState`, `ConfirmModal`, and `AppMark` to replace. For your screens: `ScreenFrame` and `ScreenError`.
+- **Composables**: `useByos` for its `state`, `refresh` and `saveConfig`, and `useCallFailed`, which gives a function for the errors of your own calls: it opens the login page when the login is over, and shows the message of the server otherwise.
+- **The layout** `default`: the header with `title` and `nav` of `app.config.ts`, then your page. A page is only shown once `state` is loaded, and not while `config.json` is blocked or the import has failed.
+- **The login**: every page and route is behind it, yours too, except those the devices call.
+
+### Start and update
+
+Start your build with `node --env-file-if-exists=.env ../byos_nuxt/start.mjs`, from the directory of your app. With Docker, copy `Dockerfile` and `compose.yaml`, and make both directories part of the build.
+
+To update, pull this repository, run `pnpm install` in it, and build your app again.
 
 ## Notes
 
@@ -187,15 +393,21 @@ In dev (`pnpm dev`), `/__trmnl__/hello.png` previews a screen while you write it
 - Wrong passwords lock an address out: 1 minute after 5 failures, then twice as long each time, up to an hour. After 100 failures in an hour from all addresses together, logins are answered one at a time, 5 seconds apart. Up to 6 wait, so 30 seconds at most, and the others are asked to try again. An address you logged in from since the server started does not wait in that line.
 - A login lasts 30 days. Logging out removes it from the browser, but does not revoke a copy of the cookie: that one works until it expires, or until the password or `NUXT_APP_SECRET` changes.
 - `NUXT_APP_SECRET` signs image URLs, which work for 5 minutes, and logins. The short id of a device comes from it too. Device keys do not: changing it logs everyone out, and keeps the devices paired.
-- The storage holds the keys of the devices, their API keys of trmnl.com and the addresses of your feeds, in plain text. On Linux and macOS, `pnpm start` and the Docker image keep the files they create readable by the server's user only. Starting `.output/server/index.mjs` yourself does not, and neither does `pnpm dev`. Back them up accordingly.
+- <a id="security"></a>The storage holds the keys of the devices, their API keys of trmnl.com, the passwords of your screens and connections and the addresses of your feeds, in plain text. On Linux and macOS, `pnpm start` and the Docker image keep the files they create readable by the server's user only. Starting `.output/server/index.mjs` yourself does not, and neither does `pnpm dev`. Back them up accordingly.
 
 ## Where things are
 
 - `screens/*.vue`: one file per screen. `byos.vue` draws what the dashboard saved (a configured screen or a mashup), `welcome.vue` is shown while a playlist is empty, or a device waits to be accepted.
-- `shared/screens.ts`: the form of each screen.
+- `shared/screens.ts`: the form of each built-in screen. `app/app.config.ts` adds to them.
+- `modules/byos.ts`: lists the screens of the build, and loads the tools of `pnpm dev`.
 - `server/api/setup.get.ts`, `display.get.ts`, `log.post.ts`: what the TRMNL firmware calls.
 - `server/api/admin/`: what the dashboard calls, behind the login.
-- `server/utils/`: storage (small JSON values, see [Storage](#storage)), devices, playlists, and what the screens read (weather, feeds).
+- `server/utils/index.ts`: the server utils that are auto-imported.
+- `server/utils/storage.ts`, `import.ts`: the two files an app that extends this one can replace, see [Storage](#storage) and [Bring the data you had](#bring-the-data-you-had).
+- `server/utils/byos/`: the saved files, the config, devices, passwords and previews.
+- `server/utils/importing/`: runs and checks the import of existing data.
+- `server/utils/auth/`: the login, and its limit on wrong passwords.
+- `server/utils/sources/`: what the screens read (weather, feeds), its cache, and the logins to connections.
 - `app/`: the dashboard, made with [Nuxt UI](https://ui.nuxt.com). Pages hold the data and the calls, `app/components/` the markup.
 - `stories/`, `.storybook/`: the design system.
 

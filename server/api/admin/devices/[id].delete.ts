@@ -1,5 +1,5 @@
 import { createError, defineHandler, getRouterParam } from 'nuxt/server'
-import { isDeviceId, removeDevice } from '../../../utils/devices'
+import { isDeviceId, removeDevice } from '../../../utils/byos/devices'
 
 export default defineHandler(async (event) => {
   const id = getRouterParam(event, 'id', { decode: true })

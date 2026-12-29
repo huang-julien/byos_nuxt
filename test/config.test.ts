@@ -1,6 +1,6 @@
 import type { Storage } from 'unstorage'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { configProblem, readConfig, resolveItem, sanitizeConfig, writeConfig } from '../server/utils/config'
+import { configProblem, readConfig, resolveItem, sanitizeConfig, writeConfig } from '../server/utils/byos/config'
 import { mountByos, slowDriver } from './stubs/storage'
 
 const files = ['weather', 'clock', 'custom']
@@ -19,6 +19,7 @@ describe('sanitizeConfig', () => {
       mashups: [],
       playlists: [{ id: 'default', name: 'Default', items: [] }],
       defaultPlaylist: 'default',
+      connections: [],
     })
   })
 

@@ -1,5 +1,12 @@
 <script setup lang="ts">
-const props = defineProps<{ title: string, badge?: string, timeZone?: string, asOf?: number }>()
+const props = defineProps<{
+  title: string
+  badge?: string
+  /** Outlines the badge instead of filling it. */
+  badgeMuted?: boolean
+  timeZone?: string
+  asOf?: number
+}>()
 
 // 'full' on its own; a half or a quadrant inside <TrmnlScreen>, where everything gets tighter
 const { view } = useTrmnlView()
@@ -17,7 +24,7 @@ const time = loaded ? `as of ${weekday(loaded) === weekday(now) ? '' : `${weekda
   <div class="frame" :class="{ compact: view !== 'full' }">
     <div class="header">
       <div class="title">{{ title }}</div>
-      <div v-if="badge" class="badge">{{ badge }}</div>
+      <div v-if="badge" class="badge" :class="{ muted: badgeMuted }">{{ badge }}</div>
       <div class="spacer" />
       <div class="time">{{ time }}</div>
     </div>
@@ -58,6 +65,11 @@ const time = loaded ? `as of ${weekday(loaded) === weekday(now) ? '' : `${weekda
   font-size: 16px;
   font-weight: 700;
   text-transform: uppercase;
+}
+.badge.muted {
+  border: 2px solid #000;
+  background: #fff;
+  color: #000;
 }
 .spacer {
   display: flex;

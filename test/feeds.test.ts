@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseFeed } from '../server/utils/feed'
+import { parseFeed } from '../server/utils/sources/feed'
 
 const titles = (...nodes: string[]) =>
   parseFeed(`<rss><channel><title>News</title>${nodes.map(node => `<item>${node}</item>`).join('')}</channel></rss>`).items.map(item => item.title)

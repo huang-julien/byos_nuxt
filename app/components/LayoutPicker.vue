@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { MASHUP_LAYOUTS } from '#shared/byos'
-import type { MashupLayoutName } from '#shared/byos'
+import { MASHUP_LAYOUTS } from '#byos'
+import type { MashupLayoutName } from '#byos'
 
 // The seven mashup layouts of trmnl.com, to pick one
 const layout = defineModel<MashupLayoutName>({ required: true })

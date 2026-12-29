@@ -1,12 +1,13 @@
 <script setup lang="ts">
 defineProps<{ name?: string, url?: string, pending?: boolean, empty?: boolean, failed?: { title: string, message: string } }>()
+const { title } = useAppConfig().byos
 </script>
 
 <template>
   <div v-if="failed" class="empty failed"><ScreenError v-bind="failed" /></div>
   <div v-else-if="empty" class="empty">Empty</div>
   <div v-else class="welcome">
-    <div class="mark">byos-nuxt</div>
+    <div class="mark">{{ title }}</div>
     <div class="headline">{{ name || 'Your TRMNL' }} is {{ pending ? 'waiting' : 'connected' }}</div>
     <div class="hint">{{ pending ? 'Accept it in the dashboard to use it' : 'Add screens to its playlist in the dashboard' }}</div>
     <div v-if="url" class="url">{{ url }}</div>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { mashupLayout } from '#shared/byos'
-import type { MashupLayoutName } from '#shared/byos'
+import { mashupLayout } from '#byos'
+import type { MashupLayoutName } from '#byos'
 
 // A small drawing of a mashup layout
 const props = defineProps<{ layout: MashupLayoutName }>()

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { batteryPercent } from '#shared/byos'
-import type { DeviceStatus } from '#shared/byos'
+import { batteryPercent } from '#byos'
+import type { DeviceStatus } from '#byos'
 
 // What a device said about itself on its last call, as badges
 const props = withDefaults(defineProps<{

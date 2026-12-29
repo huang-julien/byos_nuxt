@@ -1,22 +1,10 @@
 import { createTrmnlApiKey, isSameTrmnlApiKey } from '#trmnl/server'
 import type { TrmnlDevice, TrmnlSetupAnswer } from '#trmnl/server'
-import { MAX_CLOUD_KEY_LENGTH, MAX_NAME_LENGTH } from '#shared/byos'
-import type { Device, DeviceLog, DeviceStatus, DeviceUpdate, Playlist, PlaylistItem, ShowingRef } from '#shared/byos'
-import { changeJson, readJson, unlessBlocked, writeJson } from './store'
+import { MAX_CLOUD_KEY_LENGTH, MAX_NAME_LENGTH } from '#byos'
+import type { Device, DeviceLog, DeviceUpdate, Playlist, PlaylistItem, ShowingRef, StoredDevice, StoredDevices } from '#byos'
+import { ImportFailedError } from '../importing/importing'
+import { changeStore, readStore, unlessBlocked, writeStore } from './store'
 
-interface StoredDevice {
-  name: string
-  playlist: string | null
-  /** The key it was given when it was paired. Missing for one paired by an older version, until it is paired again. */
-  apiKey?: string
-  /** Set until the admin accepts it. */
-  pending?: true
-  /** Its key on trmnl.com. */
-  cloudKey?: string
-  added: string
-  status?: DeviceStatus
-}
-export type StoredDevices = Record<string, StoredDevice>
 type Logs = Record<string, DeviceLog[]>
 
 /** The last playlist entry a device was sent. */
@@ -30,7 +18,7 @@ interface Position {
 type Positions = Record<string, Position | number>
 
 /** How long "Pair a device" lets new devices in. */
-export const PAIRING_MINUTES = 15
+const PAIRING_MINUTES = 15
 const MAC = /^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$/
 /** Devices that can wait to be accepted at once. */
 const MAX_PENDING = 5
@@ -45,7 +33,7 @@ const MAX_HEADER_LENGTH = 64
  */
 export async function pairDevice(device: TrmnlDevice): Promise<TrmnlSetupAnswer | false> {
   try {
-    const result = await changeJson('devices', {} as StoredDevices, async (devices, save) => {
+    const result = await changeStore('devices', {} as StoredDevices, async (devices, save) => {
       // read in here: accepting a device closes pairing, and cannot come in between
       if (!await pairingUntil()) return
       const known = own(devices, device.id)
@@ -65,6 +53,8 @@ export async function pairDevice(device: TrmnlDevice): Promise<TrmnlSetupAnswer 
     return { apiKey: result.apiKey }
   }
   catch (error) {
+    // the route answers with it: the device is not refused, it can ask again
+    if (error instanceof ImportFailedError) throw error
     console.error(`[byos] ${device.id} cannot be paired:`, error)
     return false
   }
@@ -72,7 +62,7 @@ export async function pairDevice(device: TrmnlDevice): Promise<TrmnlSetupAnswer 
 
 /** Lets a pending device use this server, and closes pairing. Answers `false` for a device that is not known. */
 export function acceptDevice(id: string) {
-  return changeJson('devices', {} as StoredDevices, async (devices, save) => {
+  return changeStore('devices', {} as StoredDevices, async (devices, save) => {
     const stored = own(devices, id)
     if (!stored) return false
     if (!stored.pending) return true
@@ -85,7 +75,7 @@ export function acceptDevice(id: string) {
 }
 
 /** The devices as they are saved, with their keys. */
-export const readDevices = () => readJson<StoredDevices>('devices', {})
+export const readDevices = () => readStore<StoredDevices>('devices', {})
 
 /** Whether this is the key the device was given. */
 export function isDeviceKey(devices: StoredDevices, id: string, key: string) {
@@ -94,20 +84,20 @@ export function isDeviceKey(devices: StoredDevices, id: string, key: string) {
 
 /** Until when a new device may register, in ms. 0: pairing is closed. */
 export async function pairingUntil() {
-  const { until } = await readJson('pairing', { until: 0 })
+  const { until } = await readStore('pairing', { until: 0 })
   return until > Date.now() ? until : 0
 }
 
 /** Opens pairing for a while, or closes it. Answers like `pairingUntil()`. */
 export async function setPairing(open: boolean) {
   const until = open ? Date.now() + PAIRING_MINUTES * 60 * 1000 : 0
-  await writeJson('pairing', { until })
+  await writeStore('pairing', { until })
   return until
 }
 
 /** The paired devices as the dashboard shows them, without their keys. */
 export async function listDevices(): Promise<Device[]> {
-  const logs = await unlessBlocked(() => readJson<Logs>('logs', {}), {})
+  const logs = await unlessBlocked(() => readStore<Logs>('logs', {}), {})
   return Object.entries(await readDevices()).map(([id, { apiKey: _apiKey, cloudKey, ...device }]) => ({
     id,
     ...device,
@@ -128,7 +118,7 @@ export function isDeviceId(id: unknown): id is string {
 
 /** Keeps what a device just said about itself, and what it was sent. */
 export async function noteDevice(device: TrmnlDevice, showing: ShowingRef) {
-  await withoutThrowing('the status of a device', () => changeJson('devices', {} as StoredDevices, async (devices, save) => {
+  await withoutThrowing('the status of a device', () => changeStore('devices', {} as StoredDevices, async (devices, save) => {
     const stored = own(devices, device.id)
     if (!stored) return
     stored.status = {
@@ -148,7 +138,7 @@ export async function noteDevice(device: TrmnlDevice, showing: ShowingRef) {
 
 /** Changes a device from the dashboard. `playlists` are the ids it can be given. */
 export function updateDevice(id: string, update: DeviceUpdate, playlists: string[]) {
-  return changeJson('devices', {} as StoredDevices, async (devices, save) => {
+  return changeStore('devices', {} as StoredDevices, async (devices, save) => {
     const stored = own(devices, id)
     if (!stored) return 'unknown-device'
     if (typeof update.playlist === 'string' && !playlists.includes(update.playlist)) return 'unknown-playlist'
@@ -170,7 +160,7 @@ export function updateDevice(id: string, update: DeviceUpdate, playlists: string
 
 /** The device loses its place here: its key stops working, and it gets another one if it is paired again. */
 export async function removeDevice(id: string) {
-  const removed = await changeJson('devices', {} as StoredDevices, async (devices, save) => {
+  const removed = await changeStore('devices', {} as StoredDevices, async (devices, save) => {
     if (!own(devices, id)) return false
     await save(without(devices, id))
     return true
@@ -184,7 +174,7 @@ export async function addLogs(id: string, entries: unknown[]) {
   const at = new Date().toISOString()
   const added = entries.filter(isObject).slice(0, LOGS_PER_POST).map(entry => ({ at, entry: shortened(entry) })).reverse()
   if (!added.length) return
-  await withoutThrowing('the logs of a device', () => changeJson('logs', {} as Logs, async (logs, save) => {
+  await withoutThrowing('the logs of a device', () => changeStore('logs', {} as Logs, async (logs, save) => {
     // read in here: when it is removed right after, so are these logs
     if (await findDevice(id)) await save({ ...logs, [id]: [...added, ...(own(logs, id) || [])].slice(0, KEPT_LOGS) })
   }))
@@ -194,7 +184,7 @@ export async function addLogs(id: string, entries: unknown[]) {
 export async function upcomingItems(id: string, playlist: Playlist): Promise<PlaylistItem[]> {
   const { items } = playlist
   const last = await withoutThrowing('the position of a device', async () =>
-    own(await readJson<Positions>('positions', {}), positionKey(id)))
+    own(await readStore<Positions>('positions', {}), positionKey(id)))
   let next = 0
   if (typeof last === 'number') next = last + 1
   else if (last?.playlistId === playlist.id) {
@@ -209,7 +199,7 @@ export async function upcomingItems(id: string, playlist: Playlist): Promise<Pla
 export async function savePosition(id: string, playlist: Playlist, itemId: string) {
   const position: Position = { playlistId: playlist.id, itemId, index: playlist.items.findIndex(item => item.id === itemId) }
   await withoutThrowing('the position of a device', () =>
-    changeJson('positions', {} as Positions, (positions, save) => save({ ...positions, [positionKey(id)]: position })))
+    changeStore('positions', {} as Positions, (positions, save) => save({ ...positions, [positionKey(id)]: position })))
 }
 
 const positionKey = (id: string) => `playlist:${id.replace(/[^0-9A-Za-z]/g, '')}`
@@ -229,9 +219,9 @@ function makeRoom(devices: StoredDevices) {
 // the key is already gone: what cannot be cleaned up does not turn that into an error
 async function forgetActivity(id: string) {
   await withoutThrowing('the logs of a removed device', () =>
-    changeJson('logs', {} as Logs, (logs, save) => save(without(logs, id))))
+    changeStore('logs', {} as Logs, (logs, save) => save(without(logs, id))))
   await withoutThrowing('the position of a removed device', () =>
-    changeJson('positions', {} as Positions, (positions, save) => save(without(positions, positionKey(id)))))
+    changeStore('positions', {} as Positions, (positions, save) => save(without(positions, positionKey(id)))))
 }
 
 function own<T>(values: Record<string, T>, key: string): T | undefined {

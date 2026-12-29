@@ -1,5 +1,6 @@
 import { XMLParser } from 'fast-xml-parser'
-import { cached, fetchText, loaded } from './cache'
+
+// `cachedSource` and the like are auto-imported: a screen imports this file, and an explicit import would give it a cache of its own
 
 export interface Feed {
   title: string
@@ -27,10 +28,10 @@ export function parseFeed(xml: string): Feed {
 }
 
 export const fetchFeed = (url: string, allowPrivate = false) =>
-  loaded(() => {
+  loadSource(() => {
     if (!/^https?:\/\//.test(url)) throw new Error('Set the address of a feed in the dashboard')
-    return cached(`feed:${url}`, 10 * 60, async () =>
-      parseFeed(await fetchText(url, 'application/rss+xml, application/atom+xml, application/xml, text/xml', allowPrivate)))
+    return cachedSource(`feed:${url}`, 10 * 60, async () =>
+      parseFeed(await fetchSource(url, { accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml', allowPrivate })))
   })
 
 const parser = new XMLParser({ ignoreAttributes: name => name !== 'type', processEntities: true, htmlEntities: true, parseTagValue: false })

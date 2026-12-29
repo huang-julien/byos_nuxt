@@ -1,4 +1,4 @@
-import { cached, fetchText, loaded } from './cache'
+// `cachedSource` and the like are auto-imported: a screen imports this file, and an explicit import would give it a cache of its own
 
 export interface Weather {
   place: string
@@ -30,7 +30,7 @@ const summary = (code: number) => SUMMARIES.find(([codes]) => codes.includes(cod
 
 async function locate(city: string) {
   const url = `https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name=${encodeURIComponent(city)}`
-  const { results } = JSON.parse(await fetchText(url, 'application/json', true)) as {
+  const { results } = JSON.parse(await fetchSource(url, { accept: 'application/json', allowPrivate: true })) as {
     results?: Array<{ name: string, latitude: number, longitude: number }>
   }
   if (!results?.[0]) throw new Error(`No place named "${city}"`)
@@ -39,13 +39,13 @@ async function locate(city: string) {
 
 async function forecast(city: string, units: string): Promise<Weather> {
   // a city does not move
-  const { value: place } = await cached(`place:${city.toLowerCase()}`, 30 * 24 * 60 * 60, () => locate(city))
+  const { value: place } = await cachedSource(`place:${city.toLowerCase()}`, 30 * 24 * 60 * 60, () => locate(city))
   const imperial = units === 'imperial' ? '&temperature_unit=fahrenheit&wind_speed_unit=mph' : ''
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}`
     + '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m'
     + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'
     + `&timezone=auto&forecast_days=5${imperial}`
-  const { current, daily } = JSON.parse(await fetchText(url, 'application/json', true)) as {
+  const { current, daily } = JSON.parse(await fetchSource(url, { accept: 'application/json', allowPrivate: true })) as {
     current: Record<'temperature_2m' | 'apparent_temperature' | 'weather_code' | 'wind_speed_10m' | 'relative_humidity_2m', number>
     daily: {
       time: string[]
@@ -75,7 +75,7 @@ async function forecast(city: string, units: string): Promise<Weather> {
 }
 
 export const fetchWeather = (city: string, units: string) =>
-  loaded(() => {
+  loadSource(() => {
     if (!city.trim()) throw new Error('Set a city in the dashboard')
-    return cached(`weather:${units}:${city.toLowerCase()}`, 10 * 60, () => forecast(city.trim(), units))
+    return cachedSource(`weather:${units}:${city.toLowerCase()}`, 10 * 60, () => forecast(city.trim(), units))
   })

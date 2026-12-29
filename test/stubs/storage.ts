@@ -10,7 +10,8 @@ export function mountByos(driver: Driver = memory()) {
   return storage
 }
 
-export const byosStorage = () => storage
+// the server auto-imports them
+Object.assign(globalThis, { byosStorage: () => storage, byosImport: { id: 'none', read: async () => null } })
 
 /** A driver in memory that answers late, as one behind a network does. `calls` lists what it was asked. */
 export function slowDriver(calls: string[] = []): Driver {

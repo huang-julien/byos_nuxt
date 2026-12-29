@@ -1,9 +1,9 @@
 import { createError, defineHandler, getRouterParam, readBody } from 'nuxt/server'
-import { MAX_CLOUD_KEY_LENGTH, MAX_NAME_LENGTH } from '#shared/byos'
-import type { DeviceUpdate } from '#shared/byos'
-import { screenFiles } from '../../../utils/byos'
-import { readConfig } from '../../../utils/config'
-import { isDeviceId, updateDevice } from '../../../utils/devices'
+import { MAX_CLOUD_KEY_LENGTH, MAX_NAME_LENGTH } from '#byos'
+import type { DeviceUpdate } from '#byos'
+import { screenFiles } from '../../../utils/byos/byos'
+import { readConfig } from '../../../utils/byos/config'
+import { isDeviceId, updateDevice } from '../../../utils/byos/devices'
 
 export default defineHandler(async (event) => {
   const id = getRouterParam(event, 'id', { decode: true })

@@ -1,6 +1,7 @@
 import { createError, getRequestURL, useRuntimeConfig } from 'nuxt/server'
 import type { RequestEvent } from 'nuxt/server'
 import { renderTrmnlScreen } from '#trmnl/server'
+import { readConfig, resolveItem, screenForm } from './config'
 
 interface DeviceScreen { screen: string, props: Record<string, unknown> }
 
@@ -15,7 +16,10 @@ export const UNAVAILABLE_SCREEN: DeviceScreen = {
 }
 
 /** The files of `screens/` the dashboard can use. */
-export const screenFiles = () => useRuntimeConfig().screens as string[]
+export const screenFiles = () => (useRuntimeConfig().screens as string[]).filter(name => screenForm(name) !== false)
+
+/** What a playlist ref draws now, for the `byos` screen. */
+export const resolveByosItem = async (ref: string) => resolveItem(await readConfig(screenFiles()), ref)
 
 /** What a device gets while its playlist is empty, or while it waits to be accepted (`pending`). */
 export function welcomeScreen(event: RequestEvent, name?: string, pending = false): DeviceScreen {

@@ -8,14 +8,14 @@ vi.mock('nuxt/internal/server-runtime-config', () => ({ useRuntimeConfig: () => 
 
 const right = true
 const wrong = false
-let limit: typeof import('../server/utils/login-limit')
+let limit: typeof import('../server/utils/auth/login-limit')
 
 beforeEach(async () => {
   config.trustedProxy = false
   vi.spyOn(console, 'warn').mockClear().mockImplementation(() => {})
   // the counters are in the module
   vi.resetModules()
-  limit = await import('../server/utils/login-limit')
+  limit = await import('../server/utils/auth/login-limit')
 })
 
 describe('tryLogin', () => {

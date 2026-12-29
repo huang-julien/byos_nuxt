@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { MAX_CLOUD_KEY_LENGTH, MAX_NAME_LENGTH, playlistOrDefault } from '#shared/byos'
-import type { Device } from '#shared/byos'
+import { MAX_CLOUD_KEY_LENGTH, MAX_NAME_LENGTH, playlistOrDefault } from '#byos'
+import type { Device } from '#byos'
 
 const { state, clockOffset, saving, refresh, setPairing, updateDevice, removeDevice, acceptDevice, describe } = useByos()
 

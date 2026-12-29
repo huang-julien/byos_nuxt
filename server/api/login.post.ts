@@ -1,6 +1,6 @@
 import { createError, defineHandler, readBody } from 'nuxt/server'
-import { isAdminPassword, logIn } from '../utils/auth'
-import { loginAddress, tryLogin } from '../utils/login-limit'
+import { isAdminPassword, logIn } from '../utils/auth/auth'
+import { loginAddress, tryLogin } from '../utils/auth/login-limit'
 
 export default defineHandler(async (event) => {
   const body = await readBody(event) as { password?: unknown } | undefined

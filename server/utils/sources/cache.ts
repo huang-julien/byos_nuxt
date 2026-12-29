@@ -2,14 +2,23 @@ import { lookup } from 'node:dns/promises'
 import { BlockList, isIP } from 'node:net'
 
 /** What a screen shows, or why its data cannot be read. `asOf` is set for old data: when it was loaded, in ms. */
-export type Loaded<T> = { ok: true, data: T, asOf?: number } | { ok: false, error: string }
+type Loaded<T> = { ok: true, data: T, asOf?: number } | { ok: false, error: string }
 
-export interface Cached<T> {
+interface Cached<T> {
   value: T
   /** When it was loaded, in ms. */
   at: number
   /** Whether it is older than asked for, because its reload failed or takes long. */
   stale: boolean
+}
+
+interface SourceOptions {
+  /** The `Accept` header. */
+  accept?: string
+  /** Other headers, such as `Authorization`. */
+  headers?: Record<string, string>
+  /** Reads addresses of the local network too. */
+  allowPrivate?: boolean
 }
 
 interface Entry {
@@ -39,7 +48,7 @@ const PRIVATE_IPV6: Array<[network: string, prefix: number]> = [
  * The value of `load`, kept for `seconds`. An older one, up to a day, is only served when its reload fails or takes long.
  * Callers of the same key share one load, and a failed load is not tried again for a minute.
  */
-export async function cached<T>(key: string, seconds: number, load: () => Promise<T>): Promise<Cached<T>> {
+export async function cachedSource<T>(key: string, seconds: number, load: () => Promise<T>): Promise<Cached<T>> {
   const now = Date.now()
   const entry = entries.get(key) || {}
   // the entries are kept from the least to the most recently used
@@ -64,7 +73,7 @@ export async function cached<T>(key: string, seconds: number, load: () => Promis
 }
 
 /** The result of `load`, or a message short enough for a screen when it fails. */
-export async function loaded<T>(load: () => Promise<Cached<T>>): Promise<Loaded<T>> {
+export async function loadSource<T>(load: () => Promise<Cached<T>>): Promise<Loaded<T>> {
   try {
     const { value, at, stale } = await load()
     return { ok: true, data: value, asOf: stale ? at : undefined }
@@ -77,20 +86,22 @@ export async function loaded<T>(load: () => Promise<Cached<T>>): Promise<Loaded<
 
 /**
  * The body of a web address, up to 2 MB. Private network addresses are refused, redirects included,
- * unless `allowPrivate` is set.
+ * unless `allowPrivate` is set. A redirect to another server gets none of the `headers`.
  */
-export async function fetchText(address: string, accept: string, allowPrivate = false): Promise<string> {
+export async function fetchSource(address: string, { accept = '*/*', headers = {}, allowPrivate = false }: SourceOptions = {}): Promise<string> {
   const signal = AbortSignal.timeout(FETCH_TIMEOUT)
   let url = new URL(address)
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     if (!/^https?:$/.test(url.protocol)) throw new Error(`${url.protocol} addresses cannot be read`)
     if (!allowPrivate) await assertPublic(url, signal)
-    const response = await fetch(url, { headers: { accept, 'user-agent': 'byos-nuxt' }, redirect: 'manual', signal })
+    const response = await fetch(url, { headers: { ...headers, accept, 'user-agent': 'byos-nuxt' }, redirect: 'manual', signal })
     const location = response.status >= 300 && response.status < 400 && response.headers.get('location')
     if (response.ok) return readBody(response, url)
     await response.body?.cancel()
     if (!location) throw new Error(`${url.host} answered ${response.status}`)
-    url = new URL(location, url)
+    const next = new URL(location, url)
+    if (next.origin !== url.origin) headers = {}
+    url = next
   }
   throw new Error(`${url.host} redirects too many times`)
 }
@@ -104,7 +115,9 @@ for (const [network, prefix] of PRIVATE_IPV6) privateAddresses.addSubnet(network
 // never rejects: a background reload has nobody to catch its error
 async function refresh(entry: Entry, load: () => Promise<unknown>) {
   try {
-    entry.loaded = { value: await load(), at: Date.now() }
+    // not called at once: it can throw before `pending` is set, which would then never be cleared
+    const value = await Promise.resolve().then(load)
+    entry.loaded = { value, at: Date.now() }
     entry.failed = undefined
   }
   catch (error) {

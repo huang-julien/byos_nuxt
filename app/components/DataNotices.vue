@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { StoreNotice } from '#shared/byos'
+import type { StoreNotice } from '#byos'
 
 // Says which files of the data folder were damaged, on every page
 const props = defineProps<{

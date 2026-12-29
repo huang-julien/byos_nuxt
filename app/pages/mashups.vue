@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { MAX_NAME_LENGTH, mashupRef, mashupSlots, newId, playlistOrDefault } from '#shared/byos'
-import type { Mashup } from '#shared/byos'
+import { MAX_NAME_LENGTH, mashupRef, mashupSlots, newId, playlistOrDefault } from '#byos'
+import type { Mashup } from '#byos'
 
 const { state, saving, saveConfig, changedElsewhere } = useByos()
 const config = computed(() => state.value!.config)

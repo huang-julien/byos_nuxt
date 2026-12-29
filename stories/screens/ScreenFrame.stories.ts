@@ -20,6 +20,7 @@ const meta = preview.meta({
 
 export const Full = meta.story()
 export const WithoutBadge = meta.story({ args: { title: 'News', badge: undefined } })
+export const MutedBadge = meta.story({ args: { badgeMuted: true } })
 export const HalfVertical = meta.story({ parameters: { view: 'half-vertical' } })
 export const HalfHorizontal = meta.story({ parameters: { view: 'half-horizontal' } })
 export const Quadrant = meta.story({ parameters: { view: 'quadrant' } })

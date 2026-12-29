@@ -1,6 +1,8 @@
 <script setup lang="ts">
 definePageMeta({ layout: false })
 
+const { title } = useAppConfig().byos
+
 const password = ref('')
 const error = ref('')
 const loading = ref(false)
@@ -36,7 +38,7 @@ async function login() {
         <div class="space-y-3 text-center">
           <AppMark class="mx-auto size-12 rounded-xl" />
           <div>
-            <h1 class="text-2xl text-highlighted">byos-nuxt</h1>
+            <h1 class="text-2xl text-highlighted">{{ title }}</h1>
             <p class="mt-1 text-sm text-muted">Log in to manage your TRMNL devices.</p>
           </div>
         </div>

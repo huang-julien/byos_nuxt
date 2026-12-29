@@ -5,9 +5,9 @@ import type { Storage } from 'unstorage'
 import fsLite from 'unstorage/drivers/fs-lite'
 import memory from 'unstorage/drivers/memory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { readConfig } from '../server/utils/config'
-import { isDeviceKey, listDevices, readDevices, upcomingItems } from '../server/utils/devices'
-import { BlockedFileError, changeJson, dismissNotices, listNotices, readJson, startOver, writeJson } from '../server/utils/store'
+import { readConfig } from '../server/utils/byos/config'
+import { isDeviceKey, listDevices, readDevices, upcomingItems } from '../server/utils/byos/devices'
+import { BlockedFileError, changeStore, dismissNotices, listNotices, readStore, startOver, writeStore } from '../server/utils/byos/store'
 import { mountByos } from './stubs/storage'
 
 const DAMAGED = ['{"a": 1', '', 'null', '[]', '1', 'true']
@@ -21,13 +21,13 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const read = () => readJson('config', { fallback: true })
+const read = () => readStore('config', { fallback: true })
 const text = (key: string) => storage.getItem(key, { type: 'text' })
 const keys = async () => (await storage.getKeys()).sort()
 
-describe('readJson', () => {
+describe('readStore', () => {
   it('answers the fallback when there is no file', async () => {
-    expect(await readJson('config', { a: 1 })).toEqual({ a: 1 })
+    expect(await readStore('config', { a: 1 })).toEqual({ a: 1 })
     expect(await keys()).toEqual([])
   })
 
@@ -56,7 +56,7 @@ describe('readJson', () => {
     expect(await text(aside!)).toBe('{"a": 1')
     expect(await listNotices()).toEqual([{ file: 'config', restored: false, at: expect.stringMatching(/^\d{4}-.+Z$/) }])
     // no other file is concerned
-    expect(await readJson('logs', {})).toEqual({})
+    expect(await readStore('logs', {})).toEqual({})
   })
 })
 
@@ -82,7 +82,7 @@ describe('an error of the storage', () => {
     broken.on = true
     await expect(read()).rejects.toThrow(`${key} cannot be read`)
     await expect(read()).rejects.not.toThrow(BlockedFileError)
-    await expect(changeJson('config', {}, (_value, save) => save({ a: 2 }))).rejects.toThrow('cannot be read')
+    await expect(changeStore('config', {}, (_value, save) => save({ a: 2 }))).rejects.toThrow('cannot be read')
     expect(await keys()).toEqual(['config.json', 'config.json.bak'])
     expect(await listNotices()).toEqual([])
   })
@@ -122,11 +122,11 @@ describe('an error of the storage', () => {
     const broken = failing('getItem')
     broken.on = true
     const first = read()
-    const second = writeJson('config', { a: 1 })
+    const second = writeStore('config', { a: 1 })
     await expect(first).rejects.toThrow()
     await expect(second).rejects.toThrow()
     broken.on = false
-    await writeJson('config', { a: 2 })
+    await writeStore('config', { a: 2 })
     expect(await read()).toEqual({ a: 2 })
   })
 })
@@ -154,9 +154,9 @@ describe('a blocked file', () => {
   })
 
   it('is the only one that can start over', async () => {
-    await writeJson('devices', { a: 1 })
+    await writeStore('devices', { a: 1 })
     for (const name of ['devices', 'logs', '../config', '__proto__', '']) expect(await startOver(name), name).toBe(false)
-    expect(await readJson('devices', {})).toEqual({ a: 1 })
+    expect(await readStore('devices', {})).toEqual({ a: 1 })
   })
 })
 
@@ -164,7 +164,7 @@ describe('notices', () => {
   const damage = async (name: string) => {
     await storage.setItem(`${name}.json`, '{')
     await storage.setItem(`${name}.json.bak`, '{}')
-    await readJson(name, {})
+    await readStore(name, {})
   }
 
   it('stay until they are dismissed, one for each file', async () => {
@@ -203,19 +203,19 @@ describe('notices', () => {
 
 describe('changes', () => {
   it('keep the previous file', async () => {
-    await writeJson('config', { a: 1 })
-    await writeJson('config', { a: 2 })
+    await writeStore('config', { a: 1 })
+    await writeStore('config', { a: 2 })
     expect(await read()).toEqual({ a: 2 })
     expect(JSON.parse((await text('config.json.bak'))!)).toEqual({ a: 1 })
-    await changeJson('config', {}, (value, save) => save({ ...value, b: 3 }))
+    await changeStore('config', {}, (value, save) => save({ ...value, b: 3 }))
     expect(await read()).toEqual({ a: 2, b: 3 })
     expect(JSON.parse((await text('config.json.bak'))!)).toEqual({ a: 2 })
     expect(await keys()).toEqual(['config.json', 'config.json.bak'])
   })
 
   it('leave the file as it is when they save nothing', async () => {
-    await writeJson('config', { a: 1 })
-    expect(await changeJson('config', {}, () => 'nothing')).toBe('nothing')
+    await writeStore('config', { a: 1 })
+    expect(await changeStore('config', {}, () => 'nothing')).toBe('nothing')
     expect(await keys()).toEqual(['config.json'])
   })
 })
@@ -257,12 +257,12 @@ describe('the default driver, in a data directory', () => {
       { file: 'pairing', restored: false, at: '2023-11-14T22:13:20.000Z' },
       { file: 'devices', restored: true, at },
     ])
-    await expect(readJson('pairing', {})).rejects.toThrow(BlockedFileError)
+    await expect(readStore('pairing', {})).rejects.toThrow(BlockedFileError)
   })
 
   it('writes the same files, and no other', async () => {
-    await writeJson('config', { a: 1 })
-    await writeJson('config', { a: 2 })
+    await writeStore('config', { a: 1 })
+    await writeStore('config', { a: 2 })
     expect(readdirSync(dataDir).sort()).toEqual(['config.json', 'config.json.bak'])
     expect(readFileSync(join(dataDir, 'config.json'), 'utf8')).toBe('{\n  "a": 2\n}')
 
@@ -276,7 +276,7 @@ describe('the default driver, in a data directory', () => {
     const file = join(dataDir, 'file')
     writeFileSync(file, '')
     mountByos(fsLite({ base: file, atomic: true }))
-    await expect(writeJson('config', { a: 1 })).rejects.toThrow()
+    await expect(writeStore('config', { a: 1 })).rejects.toThrow()
     await expect(read()).rejects.toThrow()
   })
 })

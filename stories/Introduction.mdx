@@ -16,14 +16,14 @@ It has a light and a dark mode, which the toolbar above a story switches. Colors
 
 ## What is here
 
-- **Dashboard**: the components of `app/components/` that pages are composed of, such as `AppMark`, `PageHeader`, `EmptyState`, `DeviceStatus`, `PlaylistRow`, `ScreenCard`, `LayoutPicker` and `ConfirmModal`.
+- **Dashboard**: the components of `app/components/` that pages are composed of, such as `AppMark`, `PageHeader`, `EmptyState`, `DeviceStatus`, `PlaylistRow`, `ScreenCard`, `SecretField`, `ConnectionList`, `ConnectionSelect`, `ImportNotice`, `LayoutPicker` and `ConfirmModal`.
 - **Screens**: `ScreenFrame` and `ScreenError`, the frame and the error state every built-in screen shares, in each area a mashup can give them.
 - **Pages**: the login page, with the answers of the server it can get.
 
 ## Rules
 
 - A page holds data and calls, a component holds markup. If a page grows a block of markup with a name, it becomes a component with a story.
-- A component takes plain props and emits events, except `ScreenSettingsForm`: it writes into the settings its page gives it, a copy that is saved as a whole. A component does not fetch, and does not read the dashboard's state.
+- A component takes plain props and emits events, except `ScreenSettingsForm` and `ConnectionForm`: they write into what their page gives them, a copy that is saved as a whole. A component does not fetch, and does not read the dashboard's state.
 - Every interactive element has a name a screen reader can say: a label, or an `aria-label` for an icon button. The accessibility panel of each story checks it.
 - Empty lists say what is missing and how to get it, with `EmptyState`.
 - The image of a screen stays on white in dark mode, as on the device: show it with `ScreenPreview`.

@@ -1,13 +1,14 @@
 import { createError, defineHandler, readBody } from 'nuxt/server'
-import { screenFiles } from '../../utils/byos'
-import { configProblem, writeConfig } from '../../utils/config'
+import { screenFiles } from '../../utils/byos/byos'
+import { configProblem, dashboardConfig, writeConfig } from '../../utils/byos/config'
 
 export default defineHandler(async (event) => {
   const body = await readBody(event)
-  const problem = configProblem(body)
-  if (problem) throw createError({ status: 400, message: problem })
+  const invalid = configProblem(body)
+  if (invalid) throw createError({ status: 400, message: invalid })
 
-  const { saved, config } = await writeConfig(screenFiles(), body)
-  if (!saved) return Response.json({ message: 'The config was changed since it was loaded', config }, { status: 409 })
-  return config
+  const { saved, problem, config } = await writeConfig(screenFiles(), body)
+  if (problem) throw createError({ status: 400, message: problem })
+  if (!saved) return Response.json({ message: 'The config was changed since it was loaded', config: dashboardConfig(config) }, { status: 409 })
+  return dashboardConfig(config)
 })

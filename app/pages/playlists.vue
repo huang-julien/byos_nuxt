@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { CLOUD_REF, MAX_NAME_LENGTH, mashupRef, newId, playlistOrDefault, screenRef } from '#shared/byos'
-import type { Playlist, PlaylistItem, PlaylistRef } from '#shared/byos'
+import { CLOUD_REF, MAX_NAME_LENGTH, mashupRef, newId, playlistOrDefault, screenRef } from '#byos'
+import type { Playlist, PlaylistItem, PlaylistRef } from '#byos'
 
 const { state, saving, saveConfig, changedElsewhere, describe } = useByos()
 const config = computed(() => state.value!.config)

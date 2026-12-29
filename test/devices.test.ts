@@ -2,7 +2,7 @@ import type { Storage } from 'unstorage'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TrmnlDevice } from '#trmnl/server'
 import type { Playlist } from '../shared/byos'
-import { acceptDevice, addLogs, findDevice, isDeviceId, listDevices, noteDevice, pairDevice, pairingUntil, removeDevice, savePosition, setPairing, upcomingItems, updateDevice } from '../server/utils/devices'
+import { acceptDevice, addLogs, findDevice, isDeviceId, listDevices, noteDevice, pairDevice, pairingUntil, removeDevice, savePosition, setPairing, upcomingItems, updateDevice } from '../server/utils/byos/devices'
 import { mountByos, slowDriver } from './stubs/storage'
 
 const ID = 'AA:BB:CC:DD:EE:01'

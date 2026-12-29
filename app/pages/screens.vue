@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { MAX_NAME_LENGTH, mashupSlots, newId, playlistOrDefault, screenRef } from '#shared/byos'
-import type { ScreenInstance } from '#shared/byos'
+import { MAX_NAME_LENGTH, defaultSettings, dropLostSecrets, mashupSlots, maskSecrets, movedAddress, newId, playlistOrDefault, screenRef } from '#byos'
+import type { ScreenInstance } from '#byos'
 
 const { state, saving, saveConfig } = useByos()
 const config = computed(() => state.value!.config)
@@ -15,14 +15,14 @@ const conflict = ref<{ stored?: ScreenInstance }>()
 const isNew = ref(false)
 const addToPlaylist = ref(true)
 const type = computed(() => (draft.value ? types.value[draft.value.type] : undefined))
+const hasPassword = computed(() => type.value?.fields.some(field => field.type === 'password'))
 
 function create(name: string) {
-  const fields = types.value[name]?.fields || []
   draft.value = {
     id: newId(),
     type: name,
     name: types.value[name]?.label || name,
-    settings: Object.fromEntries(fields.map(field => [field.key, field.default])),
+    settings: defaultSettings(types.value[name]?.fields || []),
   }
   original.value = undefined
   conflict.value = undefined
@@ -39,15 +39,21 @@ function edit(screen: ScreenInstance) {
 // the preview follows the form, a moment after the last key
 const preview = ref<string>()
 const previewFailed = ref(false)
+const needsPassword = computed(() => {
+  const fields = type.value?.fields || []
+  const saved = original.value?.settings
+  return Boolean(draft.value && saved && movedAddress(fields, saved, draft.value.settings)
+    && fields.some(field => field.type === 'password' && draft.value!.settings[field.key] === true))
+})
 let timer: ReturnType<typeof setTimeout> | undefined
 // only the answer to the last request is shown
 let drawing = 0
 watch(draft, (screen, previous) => {
   clearTimeout(timer)
   const current = ++drawing
-  if (!screen || screen.unavailable) return showPreview()
+  if (!screen || screen.unavailable || needsPassword.value) return showPreview()
   timer = setTimeout(async () => {
-    const image = await previewDraft(screen.type, screen.settings).catch(() => undefined)
+    const image = await previewDraft(screen).catch(() => undefined)
     if (current === drawing) showPreview(image, !image)
   }, screen === previous ? 600 : 0)
 }, { deep: true })
@@ -84,10 +90,15 @@ async function save() {
   if (saved && draft.value === edited) draft.value = undefined
 }
 
-function overwrite() {
+const form = useTemplateRef('form')
+async function overwrite() {
   original.value = conflict.value?.stored
+  if (draft.value) dropLostSecrets(type.value?.fields || [], draft.value.settings, original.value?.settings)
   conflict.value = undefined
-  return save()
+  if (!original.value) return
+  await nextTick()
+  // checked like any other save: a password can be missing now
+  form.value?.requestSubmit()
 }
 function reload() {
   if (conflict.value?.stored) edit(conflict.value.stored)
@@ -95,9 +106,28 @@ function reload() {
 }
 
 function isSame(a?: ScreenInstance, b?: ScreenInstance) {
-  // the server trims the name
-  const text = (screen?: ScreenInstance) => screen && JSON.stringify({ ...screen, name: screen.name.trim() })
+  // the server trims the name, and only says whether a password is set
+  const settings = (screen: ScreenInstance) => maskSecrets(types.value[screen.type]?.fields || [], screen.settings)
+  const text = (screen?: ScreenInstance) => screen && JSON.stringify({ ...screen, name: screen.name.trim(), settings: settings(screen) })
   return text(a) === text(b)
+}
+
+// a connection added from the form is saved at once, and chosen in the screen it was added from
+const connections = useConnectionEditor()
+const { draft: newConnection, original: savedConnection, conflict: connectionConflict, type: connectionType } = connections
+const connectionTypes = Object.keys(useConnectionTypes())
+let choose: ((id: string) => void) | undefined
+function addConnection(key: string, name: string) {
+  const screen = draft.value
+  choose = (id) => {
+    if (screen) screen.settings[key] = id
+  }
+  connections.create(name)
+}
+async function saveConnection() {
+  const chosen = choose
+  const id = await connections.save()
+  if (id) chosen?.(id)
 }
 
 const removing = ref<ScreenInstance>()
@@ -157,7 +187,7 @@ const usage = (screen: ScreenInstance) => {
 
     <UModal
       :open="Boolean(draft)"
-      :title="isNew ? `Add ${type?.label}` : draft?.unavailable ? draft.name : `Edit ${draft?.name}`"
+      :title="!original ? `Add ${type?.label}` : draft?.unavailable ? draft.name : `Edit ${draft?.name}`"
       :description="draft && unavailableNote(draft) || type?.description"
       :ui="{ content: 'max-w-3xl' }"
       @update:open="draft = undefined"
@@ -173,7 +203,7 @@ const usage = (screen: ScreenInstance) => {
           :title="conflict.stored ? 'Changed somewhere else' : 'Deleted somewhere else'"
           :description="conflict.stored
             ? 'This screen was saved in another tab since you opened it. Nothing is saved yet: reload that version, or overwrite it with yours.'
-            : 'This screen was deleted in another tab since you opened it. If you add it again, it is not in a playlist or a mashup.'"
+            : `This screen was deleted in another tab since you opened it. If you add it again, it is not in a playlist or a mashup${hasPassword ? ', and its password has to be entered again' : ''}.`"
           :actions="[
             { label: conflict.stored ? 'Reload' : 'Close', color: 'neutral', variant: 'outline', onClick: reload },
             { label: conflict.stored ? 'Overwrite' : 'Add it again', color: 'warning', variant: 'outline', disabled: saving, onClick: overwrite },
@@ -183,27 +213,45 @@ const usage = (screen: ScreenInstance) => {
           Its settings are kept: it works again once <code>screens/{{ draft.type }}.vue</code> is back in the build. Until then, devices skip it.
         </p>
         <div v-else-if="draft" class="grid gap-6 md:grid-cols-2">
-          <form id="screen-form" class="space-y-4" @submit.prevent="save">
+          <form id="screen-form" ref="form" class="space-y-4" @submit.prevent="save">
             <UFormField label="Name" help="How it is listed in the dashboard." required>
               <UInput v-model="draft.name" required :maxlength="MAX_NAME_LENGTH" class="w-full" />
             </UFormField>
-            <ScreenSettingsForm v-model="draft.settings" :fields="type?.fields || []" />
+            <ScreenSettingsForm
+              v-model="draft.settings"
+              :fields="type?.fields || []"
+              :saved="original?.settings"
+              :connections="config.connections"
+              :env-connections="state!.envConnections"
+              :connection-types="connectionTypes"
+              @add-connection="addConnection"
+            />
             <UCheckbox v-if="isNew" v-model="addToPlaylist" :label="`Add it to the ${playlistOrDefault(config).name} playlist`" />
           </form>
           <div class="space-y-2">
-            <ScreenPreview :src="preview" :failed="previewFailed" :alt="`Preview of ${draft.name}`" />
+            <ScreenPreview :src="preview" :failed="previewFailed" :note="needsPassword ? 'Enter the password again to see it' : undefined" :alt="`Preview of ${draft.name}`" />
             <p class="text-xs text-muted">What a device would get, with these settings.</p>
           </div>
         </div>
       </template>
       <template #footer>
-        <UButton v-if="!isNew" label="Delete" icon="i-lucide-trash-2" color="error" variant="ghost" @click="removing = draft" />
+        <UButton v-if="original" label="Delete" icon="i-lucide-trash-2" color="error" variant="ghost" @click="removing = draft" />
         <span class="flex-1" />
         <UButton :label="draft?.unavailable ? 'Close' : 'Cancel'" color="neutral" variant="outline" @click="draft = undefined" />
-        <UButton v-if="!draft?.unavailable" type="submit" form="screen-form" :label="isNew ? 'Add screen' : 'Save'" :loading="saving" :disabled="Boolean(conflict)" />
+        <UButton v-if="!draft?.unavailable" type="submit" form="screen-form" :label="original ? 'Save' : 'Add screen'" :loading="saving" :disabled="Boolean(conflict)" />
       </template>
     </UModal>
 
+    <ConnectionModal
+      v-model="newConnection"
+      :type="connectionType"
+      :saved="savedConnection"
+      :conflict="connectionConflict"
+      :loading="saving"
+      @save="saveConnection"
+      @reload="connections.reload"
+      @overwrite="connections.overwrite"
+    />
     <ConfirmModal
       :title="removing && `Delete ${removing.name}?`"
       description="It is also removed from playlists and mashups."

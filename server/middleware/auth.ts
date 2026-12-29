@@ -1,6 +1,6 @@
 import { assertBodySize } from 'nitro/h3'
 import { defineHandler, getRequestIP, getRequestURL, useRuntimeConfig } from 'nuxt/server'
-import { isLoggedIn, logOut, passwordProblem, refuseWrite } from '../utils/auth'
+import { isLoggedIn, logOut, passwordProblem, refuseWrite } from '../utils/auth/auth'
 
 // Called by the device, which nuxt-trmnl checks with the device's own key or a signed URL
 const DEVICE_ROUTES = ['/api/setup', '/api/display', '/api/log']

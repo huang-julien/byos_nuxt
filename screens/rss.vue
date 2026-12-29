@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { fetchFeed } from '~~/server/utils/feed'
+import { fetchFeed } from '../server/utils/sources/feed'
 
 const props = defineProps<{ title?: string, url?: string, count?: number }>()
 const { view } = useTrmnlView()

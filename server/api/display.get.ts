@@ -2,13 +2,13 @@ import { defineHandler, useRuntimeConfig } from 'nuxt/server'
 import type { RequestEvent } from 'nuxt/server'
 import { defineTrmnlDisplayHandler, nextTrmnlPlaylistScreen } from '#trmnl/server'
 import type { TrmnlDevice, TrmnlPlaylistItem } from '#trmnl/server'
-import { CLOUD_REF, playlistOrDefault } from '#shared/byos'
-import type { ShowingRef } from '#shared/byos'
-import { UNAVAILABLE_SCREEN, screenFiles, welcomeScreen } from '../utils/byos'
-import { readConfig, resolveItem } from '../utils/config'
-import { isDeviceKey, noteDevice, readDevices, savePosition, upcomingItems } from '../utils/devices'
-import type { StoredDevices } from '../utils/devices'
-import { BlockedFileError } from '../utils/store'
+import { CLOUD_REF, playlistOrDefault } from '#byos'
+import type { ShowingRef, StoredDevices } from '#byos'
+import { UNAVAILABLE_SCREEN, screenFiles, welcomeScreen } from '../utils/byos/byos'
+import { readConfig, resolveItem } from '../utils/byos/config'
+import { isDeviceKey, noteDevice, readDevices, savePosition, upcomingItems } from '../utils/byos/devices'
+import { ImportFailedError } from '../utils/importing/importing'
+import { BlockedFileError } from '../utils/byos/store'
 
 export default defineHandler(async (event) => {
   try {
@@ -16,6 +16,7 @@ export default defineHandler(async (event) => {
     event.context.devices = await readDevices()
   }
   catch (error) {
+    if (error instanceof ImportFailedError) throw error
     if (!(error instanceof BlockedFileError)) console.error('[byos] The devices cannot be read:', error)
     // no key can be checked: the device keeps the image it has, where a refusal would say it is not registered
     return { status: 0, refresh_rate: useRuntimeConfig().trmnl.refreshRate }

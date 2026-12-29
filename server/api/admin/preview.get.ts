@@ -1,9 +1,9 @@
 import { createError, defineHandler, getQuery } from 'nuxt/server'
 import { fetchTrmnlCloudScreen } from '#trmnl/server'
-import { CLOUD_REF } from '#shared/byos'
-import { UNAVAILABLE_SCREEN, previewResponse, screenFiles, welcomeScreen } from '../../utils/byos'
-import { readConfig, resolveItem } from '../../utils/config'
-import { findDevice } from '../../utils/devices'
+import { CLOUD_REF } from '#byos'
+import { UNAVAILABLE_SCREEN, previewResponse, screenFiles, welcomeScreen } from '../../utils/byos/byos'
+import { readConfig, resolveItem } from '../../utils/byos/config'
+import { findDevice } from '../../utils/byos/devices'
 
 /**
  * The image a device would get for something saved: `?ref=` is a playlist ref, `welcome` or `unavailable`.

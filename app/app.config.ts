@@ -1,4 +1,5 @@
 export default defineAppConfig({
+  byos: { title: 'byos-nuxt' },
   ui: {
     colors: { primary: 'green', neutral: 'neutral' },
     alert: {

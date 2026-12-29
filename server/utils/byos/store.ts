@@ -1,7 +1,9 @@
-import type { StoreNotice } from '#shared/byos'
-import { byosStorage } from './storage'
+import type { StoreNotice } from '#byos'
+import { importReady } from '../importing/importing'
 
-// Everything is kept as small JSON values in the storage of `storage.ts`, read on each use.
+// Everything is kept as small JSON values in the storage of `byosStorage()`, read on each use. That one is
+// auto-imported: an app that extends this one can have a `server/utils/storage.ts` of its own.
+// Each exported call waits for the import of existing data, which writes to the storage itself.
 // A screen has to reach this module through an auto-import: an explicit import gives it a copy with queues of its own.
 
 /** Saves a value, and keeps the previous one as `<name>.json.bak`. */
@@ -17,20 +19,23 @@ const CORRUPT_KEY = /^([^:]+)\.json\.corrupt-(\d{13})$/
  * Reads a file of the storage, or answers `fallback` when there is none yet.
  * A damaged file is replaced by its backup. Without a usable one it is set aside, and each call throws until the admin acts.
  */
-export function readJson<T extends object>(name: string, fallback: T): Promise<T> {
+export async function readStore<T extends object>(name: string, fallback: T): Promise<T> {
+  await importReady()
   return inTurn(name, async () => (await load(name, fallback)).value)
 }
 
 /** Replaces a file of the storage, whatever it holds. */
-export function writeJson(name: string, value: object) {
+export async function writeStore(name: string, value: object) {
+  await importReady()
   return inTurn(name, async () => save(name, value, await getText(`${name}.json`)))
 }
 
 /**
- * Reads a file like `readJson()`, and lets `change` save it before anything else can read or write it.
+ * Reads a file like `readStore()`, and lets `change` save it before anything else can read or write it.
  * `change` cannot use the same file in another way: that call would wait for this one, forever.
  */
-export function changeJson<T extends object, R>(name: string, fallback: T, change: (value: T, save: Save<T>) => R | Promise<R>): Promise<R> {
+export async function changeStore<T extends object, R>(name: string, fallback: T, change: (value: T, save: Save<T>) => R | Promise<R>): Promise<R> {
+  await importReady()
   return inTurn(name, async () => {
     const { value, content } = await load(name, fallback)
     return change(value, next => save(name, next, content))
@@ -50,6 +55,7 @@ export async function unlessBlocked<T>(read: () => Promise<T>, placeholder: T): 
 
 /** The files that are blocked, and those that were restored from their backup since the admin last dismissed them. */
 export async function listNotices(): Promise<StoreNotice[]> {
+  await importReady()
   const [blocked, restored] = await Promise.all([blockedFiles(), inTurn('notices', readRestored)])
   return [
     ...[...blocked].map(([file, at]) => ({ file, restored: false, at: new Date(at).toISOString() })),
@@ -58,12 +64,14 @@ export async function listNotices(): Promise<StoreNotice[]> {
 }
 
 /** Forgets the restored files. A blocked one stays listed for as long as it is blocked. */
-export function dismissNotices() {
+export async function dismissNotices() {
+  await importReady()
   return inTurn('notices', () => byosStorage().removeItem('notices.json'))
 }
 
 /** Starts a blocked file empty. What was set aside is kept. Answers `false` when the file is not blocked. */
-export function startOver(name: string) {
+export async function startOver(name: string) {
+  await importReady()
   return inTurn(name, async () => {
     if (!(await blockedFiles()).has(name)) return false
     await save(name, {}, null)
@@ -183,7 +191,7 @@ async function blockedFiles() {
   return blocked
 }
 
-// not with `readJson()`: a damaged list of notices is an empty one, and never stops a call
+// not with `readStore()`: a damaged list of notices is an empty one, and never stops a call
 async function readRestored(): Promise<StoreNotice[]> {
   try {
     const { restored } = JSON.parse(await getText('notices.json') ?? '{"restored":[]}') as { restored: Array<{ file: unknown, at: unknown }> }

@@ -3,6 +3,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import process from 'node:process'
+import { pathToFileURL } from 'node:url'
 
 /** @param {string} file */
 function savedSecret(file) {
@@ -28,4 +29,5 @@ process.umask(0o077)
 const dataDir = process.env.NUXT_DATA_DIR || '.data'
 process.env.NUXT_APP_SECRET ||= savedSecret(join(resolve(dataDir), 'app-secret'))
 
-await import('./.output/server/index.mjs')
+// from the current directory, as the data: an app that extends this one starts its own build with this file
+await import(pathToFileURL(resolve('.output/server/index.mjs')).href)

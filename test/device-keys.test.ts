@@ -13,7 +13,7 @@ import state from '../server/api/admin/state.get'
 import display from '../server/api/display.get'
 import log from '../server/api/log.post'
 import setup from '../server/api/setup.get'
-import { setPairing } from '../server/utils/devices'
+import { setPairing } from '../server/utils/byos/devices'
 import type { State } from '../shared/byos'
 import { mountByos, slowDriver } from './stubs/storage'
 

@@ -2,7 +2,7 @@ import { isIP, isIPv6 } from 'node:net'
 import { getRequestHeader, getRequestIP, useRuntimeConfig } from 'nuxt/server'
 import type { RequestEvent } from 'nuxt/server'
 
-export interface LoginAttempt {
+interface LoginAttempt {
   ok: boolean
   /** How long the address has to wait before it can try again, in ms. */
   wait: number
