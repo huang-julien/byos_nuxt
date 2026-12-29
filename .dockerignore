@@ -1,0 +1,9 @@
+node_modules
+.nuxt
+.output
+.data
+.env
+.git
+storybook-static
+stories
+.storybook

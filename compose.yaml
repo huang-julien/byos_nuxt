@@ -1,0 +1,24 @@
+services:
+  byos-nuxt:
+    build: .
+    restart: unless-stopped
+    ports:
+      - '${PORT:-3000}:3000'
+    environment:
+      PORT: 3000
+      # 12 characters or more: the dashboard stays closed with a shorter one
+      NUXT_ADMIN_PASSWORD: ${NUXT_ADMIN_PASSWORD:?Set NUXT_ADMIN_PASSWORD in .env}
+      # created in the volume on the first start when it is not set
+      NUXT_APP_SECRET: ${NUXT_APP_SECRET:-}
+      # always the volume below: change that one to keep the data somewhere else
+      NUXT_DATA_DIR: /data
+      NUXT_TRUSTED_PROXY: ${NUXT_TRUSTED_PROXY:-false}
+      NUXT_ALLOW_PRIVATE_URLS: ${NUXT_ALLOW_PRIVATE_URLS:-false}
+      # the time zone of the screens, unless one sets its own
+      TZ: ${TZ:-UTC}
+    volumes:
+      # devices, playlists and screens, and the secret that signs image URLs and logins
+      - data:/data
+
+volumes:
+  data:

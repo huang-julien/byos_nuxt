@@ -1,0 +1,40 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="Design system/Introduction" />
+
+# byos-nuxt design system
+
+Everything the dashboard and the built-in screens are made of. A component is written and reviewed here first, then used in a page.
+
+## Two worlds
+
+**The dashboard** is a regular web app. It is built with [Nuxt UI](https://ui.nuxt.com) and looks like it: flat surfaces, thin borders, green for what you can act on, neutral grays for the rest. Headings are in Outfit, the rest in Inter. It does not imitate e-ink.
+
+It has a light and a dark mode, which the toolbar above a story switches. Colors and fonts are tokens in `app/assets/css/main.css`, and what differs from the defaults of Nuxt UI is in `app/app.config.ts`. Use the tokens (`text-muted`, `bg-elevated`, `ring-default`), not a shade: the bright green of dark mode cannot be read on white, so light mode has a darker one.
+
+**The screens** are what a TRMNL shows. They are black and white, laid out with flexbox only, and drawn on the server by Takumi. A story shows how the browser lays one out, which is close to the e-ink image but is not it: `/__trmnl__/<screen>.png` in dev is the real one.
+
+## What is here
+
+- **Dashboard**: the components of `app/components/` that pages are composed of, such as `AppMark`, `PageHeader`, `EmptyState`, `DeviceStatus`, `PlaylistRow`, `ScreenCard`, `LayoutPicker` and `ConfirmModal`.
+- **Screens**: `ScreenFrame` and `ScreenError`, the frame and the error state every built-in screen shares, in each area a mashup can give them.
+- **Pages**: the login page, with the answers of the server it can get.
+
+## Rules
+
+- A page holds data and calls, a component holds markup. If a page grows a block of markup with a name, it becomes a component with a story.
+- A component takes plain props and emits events, except `ScreenSettingsForm`: it writes into the settings its page gives it, a copy that is saved as a whole. A component does not fetch, and does not read the dashboard's state.
+- Every interactive element has a name a screen reader can say: a label, or an `aria-label` for an icon button. The accessibility panel of each story checks it.
+- Empty lists say what is missing and how to get it, with `EmptyState`.
+- The image of a screen stays on white in dark mode, as on the device: show it with `ScreenPreview`.
+- A card you can press is a `<button>` with the class `card-button`.
+- A story that needs an answer from the server gives it in `parameters.nuxt.endpoints`.
+
+## Run it
+
+```bash
+pnpm storybook         # http://localhost:6006
+pnpm build-storybook   # static build in storybook-static/
+```
+
+`pnpm dev` also serves it at `/_storybook`.
